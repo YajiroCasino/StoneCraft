@@ -1004,22 +1004,34 @@ public class CustomerMain extends MainDesign {
         checkoutButton.addActionListener(e -> {
 
             if (cartItems.isEmpty()) {
-
                 JOptionPane.showMessageDialog(
                         cartFrame,
                         "Your cart is empty.",
                         "StoneCraft",
                         JOptionPane.INFORMATION_MESSAGE
                 );
+                return;   // <-- importante, para hindi tumuloy sa checkout
+            }
 
+            int customerId = Main.currentAccount.getAccountId();
+
+            boolean success = DataAccessObject.checkoutCart(
+                    cartItems,
+                    Main.currentAccount.getAccountId(),
+                    Main.currentAccount.getName()
+            );
+
+            if (success) {
+                cartItems.clear();
+                refreshCart();
+                updateCartButton();
+                loadProducts();   // para updated ang stock sa product list
+                JOptionPane.showMessageDialog(cartFrame, "Checkout Successful.",
+                        "StoneCraft", JOptionPane.INFORMATION_MESSAGE);
             } else {
-
-                JOptionPane.showMessageDialog(
-                        cartFrame,
-                        "Checkout feature will be connected soon.",
-                        "StoneCraft",
-                        JOptionPane.INFORMATION_MESSAGE
-                );
+                JOptionPane.showMessageDialog(cartFrame,
+                        "Checkout failed. Maybe insufficient stock.",
+                        "StoneCraft", JOptionPane.ERROR_MESSAGE);
             }
         });
 

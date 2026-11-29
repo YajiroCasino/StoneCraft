@@ -197,6 +197,31 @@ public class DataAccessObject {
         return -1;
     }
 
+    public static Product getProductById(int productId) {
+        String sql = "select product_id, product_name, product_category, product_price, product_quantity "
+                + "from product where product_id = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, productId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Product p = new Product(
+                            rs.getString("product_name"),
+                            rs.getString("product_category"),
+                            rs.getDouble("product_price"),
+                            rs.getInt("product_quantity")
+                    );
+                    p.setProductId(rs.getInt("product_id"));
+                    return p;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     public static List<Product> getAllProduct() {
         List<Product> products = new ArrayList<>();
         String sql = "select product_id, product_name, product_category, product_price, product_quantity from product";
@@ -460,10 +485,115 @@ public class DataAccessObject {
         return list;
     }
 
+    public static int insertOrder(String customerName, int productId, int quantity, double price) {
 
+        String sql = "insert into orders (customer_name, product_id, product_quantity, product_price) "
+                + "values (?, ?, ?, ?)";
 
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
+            ps.setString(1, customerName);
+            ps.setInt(2, productId);
+            ps.setInt(3, quantity);
+            ps.setDouble(4, price);
 
+            if (ps.executeUpdate() > 0) {
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) return keys.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
 
+    public static boolean checkoutCart(List<Cart> cartItems, int accountId, String customerName) {
 
+        try {
+            con.setAutoCommit(false);   // lahat o wala
+
+            for (Cart item : cartItems) {
+                int id = insertOrder(
+                        customerName,
+                        item.getProduct().getProductId(),
+                        item.getQuantity(),
+                        item.getProduct().getProductPrice()
+                );
+
+                if (id == -1) {
+                    con.rollback();
+                    return false;
+                }
+
+                // bawasan ang stock
+                try (PreparedStatement ps = con.prepareStatement(
+                        "update product set product_quantity = product_quantity - ? "
+                                + "where product_id = ? and product_quantity >= ?")) {
+
+                    ps.setInt(1, item.getQuantity());
+                    ps.setInt(2, item.getProduct().getProductId());
+                    ps.setInt(3, item.getQuantity());
+
+                    if (ps.executeUpdate() == 0) {   // kulang ang stock
+                        con.rollback();
+                        return false;
+                    }
+                }
+            }
+
+            // linisin ang cart ng user sa database
+            try (PreparedStatement ps = con.prepareStatement(
+                    "delete from cart where account_id = ?")) {
+                ps.setInt(1, accountId);
+                ps.executeUpdate();
+            }
+
+            con.commit();
+            return true;
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+            try { con.rollback(); } catch (SQLException ignored) {}
+            return false;
+
+        } finally {
+            try { con.setAutoCommit(true); } catch (SQLException ignored) {}
+        }
+    }
+
+    public static List<Order> getAllOrders() {
+
+        List<Order> result = new ArrayList<>();
+
+        String sql = "select o.customer_name, o.product_quantity, o.product_price, "
+                + "p.product_id, p.product_name, p.product_category, p.product_quantity as stock "
+                + "from orders o "
+                + "join product p on p.product_id = o.product_id "
+                + "order by o.order_id desc";
+
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Product product = new Product(
+                        rs.getString("product_name"),
+                        rs.getString("product_category"),
+                        rs.getDouble("product_price"),
+                        rs.getInt("stock")
+                );
+                product.setProductId(rs.getInt("product_id"));
+
+                result.add(new Order(
+                        rs.getString("customer_name"),
+                        product,
+                        rs.getInt("product_quantity"),
+                        rs.getFloat("product_price")
+                ));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return result;
+    }
 }

@@ -4,6 +4,7 @@ import DataBaseManagementConnection.DataAccessObject;
 import Main.CustomRequest;
 import Main.Product;
 import Main.OverViewStats;
+import Main.Order;
 import Main.Main;
 
 import javax.swing.*;
@@ -48,6 +49,7 @@ public class BusinessMain extends MainDesign {
     private JPanel overviewPage;
     private JPanel productsPage;
     private JPanel requestsPage;
+    private JPanel ordersPage;
     private JPanel profilePage;
 
     private final Map<String, JButton> menuButtons = new LinkedHashMap<>();
@@ -61,6 +63,8 @@ public class BusinessMain extends MainDesign {
 
     private DefaultTableModel productTableModel;
     private JTable productTable;
+
+    private DefaultTableModel orderTableModel;
 
     private final ArrayList<Product> visibleProducts = new ArrayList<>();
 
@@ -174,6 +178,7 @@ public class BusinessMain extends MainDesign {
         addSidebarTitle("MANAGEMENT");
         addMenuButton("My Products", "Products");
         addMenuButton("Custom Requests", "Requests");
+        addMenuButton("Customer Order", "Orders");   // NEW
 
         sidebarPanel.add(Box.createVerticalGlue());
 
@@ -288,11 +293,13 @@ public class BusinessMain extends MainDesign {
         createOverviewPage();
         createProductsPage();
         createRequestsPage();
+        createOrdersPage();          // NEW
         createProfilePage();
 
         pagesPanel.add(overviewPage, "Overview");
         pagesPanel.add(productsPage, "Products");
         pagesPanel.add(requestsPage, "Requests");
+        pagesPanel.add(ordersPage, "Orders");   // NEW
         pagesPanel.add(profilePage, "Profile");
     }
 
@@ -313,6 +320,10 @@ public class BusinessMain extends MainDesign {
             case "Requests":
                 Main.loadCustomRequest();
                 refreshRequests();
+                break;
+
+            case "Orders":           // NEW
+                refreshOrders();
                 break;
 
             case "Profile":
@@ -1003,6 +1014,72 @@ public class BusinessMain extends MainDesign {
                 "Custom Request Details",
                 JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    // =========================================
+    // CUSTOMER ORDERS PAGE (NEW)
+    // =========================================
+
+    private void createOrdersPage() {
+
+        ordersPage = new JPanel(new BorderLayout(15, 15));
+        ordersPage.setBackground(backgroundColor);
+        ordersPage.setBorder(BorderFactory.createEmptyBorder(25, 25, 20, 25));
+
+        ordersPage.add(
+                createPageTitle("Customer Orders", "Products ordered by your customers."),
+                BorderLayout.NORTH
+        );
+
+        orderTableModel = new DefaultTableModel(
+                new String[]{"Customer Name", "Product Name", "Quantity", "Price"}, 0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        JTable orderTable = new JTable(orderTableModel);
+        styleTable(orderTable);
+        orderTable.setFillsViewportHeight(true);
+        orderTable.setAutoCreateRowSorter(true);
+        orderTable.getTableHeader().setResizingAllowed(false);
+
+        JScrollPane scrollPane = new JScrollPane(orderTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(borderColor));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        JPanel tableCard = createWhiteCard();
+        tableCard.setLayout(new BorderLayout());
+        tableCard.add(scrollPane, BorderLayout.CENTER);
+
+        ordersPage.add(tableCard, BorderLayout.CENTER);
+    }
+
+    private void refreshOrders() {
+
+        if (orderTableModel == null) {
+            return;
+        }
+
+        orderTableModel.setRowCount(0);
+
+        for (Order order : DataAccessObject.getAllOrders()) {
+
+            String customerName = order.getCustomerName() != null
+                    ? order.getCustomerName() : "Unknown";
+
+            String productName = order.getProduct() != null
+                    ? order.getProduct().getProductName() : "Deleted product";
+
+            orderTableModel.addRow(new Object[]{
+                    customerName,
+                    productName,
+                    order.getQuantity(),
+                    "\u20B1" + String.format("%.2f", order.getPrice() * order.getQuantity())
+            });
+        }
     }
 
     // =========================================
