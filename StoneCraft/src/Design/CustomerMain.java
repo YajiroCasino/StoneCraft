@@ -21,10 +21,6 @@ public class CustomerMain extends MainDesign {
 
     private JPanel productGrid;
 
-    // =================================
-    // HEADER COMPONENTS
-    // =================================
-
     private JTextField searchField;
     private JComboBox<String> sortComboBox;
     private JButton cartButton;
@@ -34,9 +30,6 @@ public class CustomerMain extends MainDesign {
 
     private JPanel searchHolder;
 
-    // =================================
-    // SIDEBAR COMPONENTS
-    // =================================
 
     private JButton profileButton;
     private JButton logoutButton;
@@ -47,27 +40,15 @@ public class CustomerMain extends MainDesign {
     private String currentPage = "Products";
     private String currentMenu = "Dashboard";
 
-    // =================================
-    // PRODUCT AND CART DATA
-    // =================================
-
     private ArrayList<Product> products;
     private ArrayList<Cart> cartItems;
     private ArrayList<CustomRequest> customRequests;
 
     private String selectedCategory = "All Products";
 
-    // =================================
-    // CART FRAME
-    // =================================
-
     private JFrame cartFrame;
     private JPanel cartContentPanel;
-    private JLabel subtotalLabel;
-
-    // =================================
-    // CUSTOM REQUEST COMPONENTS
-    // =================================
+    public JLabel subtotalLabel;
 
     public JFrame requestFrame = new JFrame("Request");
     public JTextField sculptureNameField;
@@ -82,10 +63,6 @@ public class CustomerMain extends MainDesign {
 
     private JPanel requestFormPanel;
     private JPanel requestListPanel;
-
-    // =================================
-    // PROFILE COMPONENTS
-    // =================================
 
     private JPanel profileDetailsPanel;
 
@@ -104,10 +81,6 @@ public class CustomerMain extends MainDesign {
 
     public JDialog dialog;
 
-    // =================================
-    // CONSTRUCTOR
-    // =================================
-
     public CustomerMain() {
 
         setTitle("StoneCraft - Customer Main");
@@ -117,7 +90,7 @@ public class CustomerMain extends MainDesign {
         customRequests = new ArrayList<>();
 
         loadProducts();
-
+        addCartButton();
         createHeader();
         createSidebar();
 
@@ -157,93 +130,8 @@ public class CustomerMain extends MainDesign {
         setVisible(true);
     }
 
-    // =================================
-    // LOAD DATA
-    // =================================
 
-    private void loadProducts() {
-
-        products.clear();
-        products.addAll(DataAccessObject.getAllProduct());
-    }
-
-    private void loadCart() {
-
-        cartItems.clear();
-        cartItems.addAll(DataAccessObject.getAllCart());
-
-        updateCartButton();
-    }
-
-    // =================================
-    // HEADER
-    // =================================
-
-    private void createHeader() {
-
-        headerPanel = new JPanel(new BorderLayout(20, 0));
-        headerPanel.setPreferredSize(new Dimension(0, 75));
-        headerPanel.setBackground(darkColor);
-
-        headerPanel.setBorder(
-                BorderFactory.createEmptyBorder(10, 25, 10, 25)
-        );
-
-        JPanel logoPanel = new JPanel(
-                new FlowLayout(FlowLayout.LEFT, 10, 4)
-        );
-
-        logoPanel.setOpaque(false);
-
-        JLabel logoIcon = new JLabel("S");
-        logoIcon.setFont(new Font("Arial", Font.BOLD, 24));
-        logoIcon.setForeground(Color.WHITE);
-        logoIcon.setHorizontalAlignment(SwingConstants.CENTER);
-        logoIcon.setOpaque(true);
-        logoIcon.setBackground(copperColor);
-        logoIcon.setPreferredSize(new Dimension(40, 40));
-
-        JPanel logoTextPanel = new JPanel();
-        logoTextPanel.setLayout(new BoxLayout(
-                logoTextPanel, BoxLayout.Y_AXIS
-        ));
-        logoTextPanel.setOpaque(false);
-
-        JLabel logoName = new JLabel("StoneCraft");
-        logoName.setFont(new Font("Arial", Font.BOLD, 21));
-        logoName.setForeground(Color.WHITE);
-
-        JLabel logoTagline = new JLabel("Customer Management System");
-        logoTagline.setFont(new Font("Arial", Font.PLAIN, 11));
-        logoTagline.setForeground(new Color(185, 179, 168));
-
-        logoTextPanel.add(logoName);
-        logoTextPanel.add(logoTagline);
-
-        logoPanel.add(logoIcon);
-        logoPanel.add(logoTextPanel);
-
-        JPanel accountPanel = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 8, 5)
-        );
-
-        accountPanel.setOpaque(false);
-
-        cartButton = new JButton("Cart (0)");
-        styleButton(cartButton, copperColor, Color.WHITE);
-        cartButton.addActionListener(e -> openCartFrame());
-
-        accountPanel.add(cartButton);
-
-        headerPanel.add(logoPanel, BorderLayout.WEST);
-        headerPanel.add(accountPanel, BorderLayout.EAST);
-    }
-
-    // =================================
-    // SIDEBAR
-    // =================================
-
-    private void createSidebar() {
+    public void createSidebar() {
 
         sidebarPanel = new JPanel();
         sidebarPanel.setLayout(new BoxLayout(
@@ -299,7 +187,7 @@ public class CustomerMain extends MainDesign {
         sidebarPanel.add(logoutButton);
     }
 
-    private void addMenuButton(String buttonText, String category) {
+    public void addMenuButton(String buttonText, String category) {
 
         JButton menuButton = new JButton(buttonText);
 
@@ -374,62 +262,8 @@ public class CustomerMain extends MainDesign {
         sidebarPanel.add(menuButton);
     }
 
-    private void styleSidebarButton(JButton button) {
 
-        button.setFont(mainFont);
-        button.setForeground(Color.WHITE);
-        button.setBackground(darkColor);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        button.setPreferredSize(new Dimension(190, 42));
-
-        button.setBorder(
-                BorderFactory.createEmptyBorder(8, 12, 8, 5)
-        );
-
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-    }
-
-    private void styleSidebarLogoutButton(JButton button) {
-
-        button.setFont(boldFont);
-        button.setForeground(Color.WHITE);
-        button.setBackground(deleteColor);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        button.setPreferredSize(new Dimension(190, 42));
-
-        button.setBorder(
-                BorderFactory.createEmptyBorder(8, 12, 8, 5)
-        );
-
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
-
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                button.setBackground(new Color(145, 49, 44));
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                button.setBackground(deleteColor);
-            }
-        });
-    }
-
-    private void updateSidebarSelection() {
+    public void updateSidebarSelection() {
 
         for (Map.Entry<String, JButton> entry : menuButtons.entrySet()) {
 
@@ -481,10 +315,6 @@ public class CustomerMain extends MainDesign {
         }
     }
 
-    // =================================
-    // PAGES
-    // =================================
-
     private void showPage(String pageName) {
 
         currentPage = pageName;
@@ -509,37 +339,6 @@ public class CustomerMain extends MainDesign {
 
         updateSidebarSelection();
     }
-
-    private JPanel createPageTitle(
-            String title,
-            String description
-    ) {
-
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setOpaque(false);
-
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(titleFont);
-        titleLabel.setForeground(mainTextColor);
-
-        JLabel descriptionLabel = new JLabel(description);
-        descriptionLabel.setFont(mainFont);
-        descriptionLabel.setForeground(labelColor);
-
-        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        descriptionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        panel.add(titleLabel);
-        panel.add(Box.createVerticalStrut(5));
-        panel.add(descriptionLabel);
-
-        return panel;
-    }
-
-    // =================================
-    // PRODUCT CONTENT
-    // =================================
 
     private void createProductContent() {
 
@@ -675,10 +474,6 @@ public class CustomerMain extends MainDesign {
         displayProducts("All Products", "");
     }
 
-    // =================================
-    // CHANGE SEARCH FIELD PER CATEGORY
-    // =================================
-
     private void updateProductSearchBar() {
 
         if (searchHolder == null) {
@@ -719,9 +514,6 @@ public class CustomerMain extends MainDesign {
         searchHolder.repaint();
     }
 
-    // =================================
-    // DISPLAY PRODUCTS
-    // =================================
 
     private void displayProducts(String category, String keyword) {
 
@@ -788,9 +580,6 @@ public class CustomerMain extends MainDesign {
         productGrid.repaint();
     }
 
-    // =================================
-    // PRODUCT CARD
-    // =================================
 
     private JPanel createProductCard(Product product) {
 
@@ -860,9 +649,6 @@ public class CustomerMain extends MainDesign {
         return card;
     }
 
-    // =================================
-    // SEARCH
-    // =================================
 
     private void searchProducts() {
 
@@ -872,9 +658,6 @@ public class CustomerMain extends MainDesign {
         );
     }
 
-    // =================================
-    // ADD TO CART
-    // =================================
 
     private void addToCart(Product product) {
 
@@ -925,10 +708,6 @@ public class CustomerMain extends MainDesign {
         );
     }
 
-    // =================================
-    // UPDATE CART BUTTON
-    // =================================
-
     private void updateCartButton() {
 
         int totalItems = 0;
@@ -942,9 +721,6 @@ public class CustomerMain extends MainDesign {
         }
     }
 
-    // =================================
-    // CART FRAME
-    // =================================
 
     private void openCartFrame() {
 
@@ -1047,10 +823,6 @@ public class CustomerMain extends MainDesign {
         cartFrame.setVisible(true);
     }
 
-    // =================================
-    // REFRESH CART
-    // =================================
-
     private void refreshCart() {
 
         if (cartContentPanel == null) {
@@ -1078,15 +850,11 @@ public class CustomerMain extends MainDesign {
             }
         }
 
-        updateSubtotal();
+        Main.updateSubtotal();
 
         cartContentPanel.revalidate();
         cartContentPanel.repaint();
     }
-
-    // =================================
-    // CART ITEM PANEL
-    // =================================
 
     private JPanel createCartItemPanel(Cart item) {
 
@@ -1210,31 +978,6 @@ public class CustomerMain extends MainDesign {
 
         button.setPreferredSize(new Dimension(30, 28));
     }
-
-    // =================================
-    // UPDATE SUBTOTAL
-    // =================================
-
-    private void updateSubtotal() {
-
-        if (subtotalLabel == null) {
-            return;
-        }
-
-        double subtotal = 0;
-
-        for (Cart item : cartItems) {
-            subtotal += item.getProduct().getProductPrice() * item.getQuantity();
-        }
-
-        subtotalLabel.setText(
-                "Subtotal: ₱" + String.format("%.2f", subtotal)
-        );
-    }
-
-    // =================================
-    // CUSTOM SCULPTURE REQUEST PAGE
-    // =================================
 
     private void createCustomRequestPage() {
 
@@ -1478,9 +1221,6 @@ public class CustomerMain extends MainDesign {
         styleButton(submitButton, copperColor, Color.WHITE);
         submitButton.setPreferredSize(new Dimension(155, 40));
 
-        // CONNECT SUBMIT BUTTON TO DATABASE
-        submitButton.addActionListener(e -> submitCustomRequest());
-
         buttonPanel.add(cancelButton);
         buttonPanel.add(submitButton);
 
@@ -1587,166 +1327,6 @@ public class CustomerMain extends MainDesign {
         }
 
         showPage("CustomRequest");
-    }
-
-    // =================================
-    // SUBMIT CUSTOM REQUEST
-    // =================================
-
-    private void submitCustomRequest() {
-
-        String sculptureName = sculptureNameField.getText().trim();
-        String description = descriptionArea.getText().trim();
-        String category = (String) categoryComboBox.getSelectedItem();
-        String size = (String) sizeComboBox.getSelectedItem();
-        int quantity = (Integer) quantitySpinner.getValue();
-        String preferredDesign = designField.getText().trim();
-
-        // Check sculpture name
-        if (sculptureName.isEmpty()) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please enter a sculpture name.",
-                    "Missing Information",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            sculptureNameField.requestFocus();
-            return;
-        }
-
-        // Check description
-        if (description.isEmpty()) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please enter the description of your sculpture.",
-                    "Missing Information",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            descriptionArea.requestFocus();
-            return;
-        }
-
-        // Check logged-in customer
-        Accounts currentAccount = Main.currentAccount;
-
-        if (currentAccount == null) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Please log in first before submitting a request.",
-                    "Account Required",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            return;
-        }
-
-        // Create CustomRequest object
-        CustomRequest request = new CustomRequest(
-                currentAccount,
-                sculptureName,
-                category,
-                0.00,
-                quantity,
-                description,
-                size,
-                preferredDesign
-        );
-
-        request.setStatus("Pending");
-
-        // Save request to database
-        int requestId = DataAccessObject.insertCustomProduct(request);
-
-        if (requestId != -1) {
-
-            // Clear form fields
-            sculptureNameField.setText("");
-            descriptionArea.setText("");
-            categoryComboBox.setSelectedIndex(0);
-            sizeComboBox.setSelectedIndex(0);
-            quantitySpinner.setValue(1);
-            designField.setText("");
-
-            // Refresh and display submitted requests
-            showPage("MyCustomRequests");
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Your custom sculpture request has been submitted successfully!",
-                    "Request Submitted",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-
-        } else {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Failed to submit your custom request. Please try again.",
-                    "Submission Failed",
-                    JOptionPane.ERROR_MESSAGE
-            );
-        }
-    }
-
-    // =================================
-    // FORM DESIGN HELPERS
-    // =================================
-
-    private JTextField createFormField() {
-
-        JTextField textField = new JTextField();
-        textField.setFont(mainFont);
-        textField.setBackground(fieldColor);
-        textField.setForeground(mainTextColor);
-
-        textField.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(borderColor),
-                        BorderFactory.createEmptyBorder(8, 10, 8, 10)
-                )
-        );
-
-        textField.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 38)
-        );
-
-        return textField;
-    }
-
-    private void addFormSection(
-            JPanel formPanel,
-            String labelText,
-            JComponent component
-    ) {
-
-        JLabel sectionLabel = new JLabel(labelText);
-        sectionLabel.setFont(boldFont);
-        sectionLabel.setForeground(mainTextColor);
-        sectionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        component.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        if (component instanceof JTextField
-                || component instanceof JComboBox) {
-
-            component.setMaximumSize(
-                    new Dimension(Integer.MAX_VALUE, 38)
-            );
-        }
-
-        if (component instanceof JScrollPane) {
-            component.setPreferredSize(new Dimension(500, 95));
-        }
-
-        formPanel.add(sectionLabel);
-        formPanel.add(Box.createVerticalStrut(6));
-        formPanel.add(component);
-        formPanel.add(Box.createVerticalStrut(15));
     }
 
 
@@ -2726,10 +2306,6 @@ public class CustomerMain extends MainDesign {
         return mainPanel;
     }
 
-    // =================================
-    // PROFILE INFORMATION ROW
-    // =================================
-
     private JPanel createProfileInfoRow(
             String labelText,
             String valueText,
@@ -2783,6 +2359,25 @@ public class CustomerMain extends MainDesign {
         row.add(descriptionPanel, BorderLayout.EAST);
 
         return row;
+    }
+
+    private void addCartButton(){
+        cartButton = new JButton("Cart (0)");
+        styleButton(cartButton, copperColor, Color.WHITE);
+        cartButton.addActionListener(e -> openCartFrame());
+
+        accountPanel.add(cartButton);
+    }
+    private void loadProducts() {
+        products.clear();
+        products.addAll(DataAccessObject.getAllProduct());
+    }
+
+    private void loadCart() {
+        cartItems.clear();
+        cartItems.addAll(DataAccessObject.getAllCart());
+
+        updateCartButton();
     }
 
     // =================================
@@ -2929,15 +2524,6 @@ public class CustomerMain extends MainDesign {
 
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
-    }
-
-    private JLabel createFormLabel(String text) {
-
-        JLabel label = new JLabel(text);
-        label.setFont(boldFont);
-        label.setForeground(mainTextColor);
-
-        return label;
     }
 
     // =================================

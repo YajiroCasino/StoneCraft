@@ -117,54 +117,10 @@ public class BusinessMain extends MainDesign {
     }
 
     // =========================================
-    // HEADER
-    // =========================================
-
-    private void createHeader() {
-
-        headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setPreferredSize(new Dimension(0, 75));
-        headerPanel.setBackground(darkColor);
-
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 25, 10, 25));
-
-        JPanel logoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        logoPanel.setOpaque(false);
-
-        JLabel logoIcon = new JLabel("S");
-        logoIcon.setFont(new Font("Arial", Font.BOLD, 24));
-        logoIcon.setForeground(Color.WHITE);
-        logoIcon.setHorizontalAlignment(SwingConstants.CENTER);
-        logoIcon.setOpaque(true);
-        logoIcon.setBackground(copperColor);
-        logoIcon.setPreferredSize(new Dimension(40, 40));
-
-        JPanel logoTextPanel = new JPanel();
-        logoTextPanel.setLayout(new BoxLayout(logoTextPanel, BoxLayout.Y_AXIS));
-        logoTextPanel.setOpaque(false);
-
-        JLabel logoName = new JLabel("StoneCraft");
-        logoName.setFont(new Font("Arial", Font.BOLD, 21));
-        logoName.setForeground(Color.WHITE);
-
-        JLabel logoTagline = new JLabel("Business Management System");
-        logoTagline.setFont(new Font("Arial", Font.PLAIN, 11));
-        logoTagline.setForeground(new Color(185, 179, 168));
-
-        logoTextPanel.add(logoName);
-        logoTextPanel.add(logoTagline);
-
-        logoPanel.add(logoIcon);
-        logoPanel.add(logoTextPanel);
-
-        headerPanel.add(logoPanel, BorderLayout.WEST);
-    }
-
-    // =========================================
     // SIDEBAR
     // =========================================
 
-    private void createSidebar() {
+    public void createSidebar() {
 
         sidebarPanel = new JPanel();
         sidebarPanel.setLayout(new BoxLayout(sidebarPanel, BoxLayout.Y_AXIS));
@@ -199,7 +155,7 @@ public class BusinessMain extends MainDesign {
     }
 
 
-    private void addMenuButton(String buttonText, String pageName) {
+    public void addMenuButton(String buttonText, String pageName) {
 
         JButton menuButton = new JButton(buttonText);
 
@@ -222,52 +178,7 @@ public class BusinessMain extends MainDesign {
         sidebarPanel.add(menuButton);
     }
 
-    private void styleSidebarButton(JButton button) {
-
-        button.setFont(mainFont);
-        button.setForeground(Color.WHITE);
-        button.setBackground(darkColor);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        button.setPreferredSize(new Dimension(190, 42));
-        button.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 5));
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-    }
-
-    private void styleSidebarLogoutButton(JButton button) {
-
-        button.setFont(boldFont);
-        button.setForeground(Color.WHITE);
-        button.setBackground(deleteColor);
-        button.setHorizontalAlignment(SwingConstants.LEFT);
-        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        button.setPreferredSize(new Dimension(190, 42));
-        button.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 5));
-        button.setFocusPainted(false);
-        button.setOpaque(true);
-        button.setBorderPainted(false);
-        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        button.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
-
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                button.setBackground(new Color(145, 49, 44));
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                button.setBackground(deleteColor);
-            }
-        });
-    }
-
-    private void updateSidebarSelection() {
+    public void updateSidebarSelection() {
 
         for (Map.Entry<String, JButton> entry : menuButtons.entrySet()) {
 
@@ -338,29 +249,7 @@ public class BusinessMain extends MainDesign {
         updateSidebarSelection();
     }
 
-    private JPanel createPageTitle(String title, String description) {
 
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setOpaque(false);
-
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(titleFont);
-        titleLabel.setForeground(mainTextColor);
-
-        JLabel descriptionLabel = new JLabel(description);
-        descriptionLabel.setFont(mainFont);
-        descriptionLabel.setForeground(labelColor);
-
-        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        descriptionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        panel.add(titleLabel);
-        panel.add(Box.createVerticalStrut(5));
-        panel.add(descriptionLabel);
-
-        return panel;
-    }
 
     // =========================================
     // OVERVIEW PAGE
@@ -1491,22 +1380,6 @@ public class BusinessMain extends MainDesign {
         tableHeader.setReorderingAllowed(false);
     }
 
-    private JTextField createFormField() {
-
-        JTextField textField = new JTextField();
-        textField.setFont(mainFont);
-        textField.setBackground(fieldColor);
-        textField.setForeground(mainTextColor);
-
-        textField.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(borderColor),
-                        BorderFactory.createEmptyBorder(8, 10, 8, 10)
-                )
-        );
-
-        return textField;
-    }
 
     private void addFormRow(JPanel panel, String labelText, JComponent field) {
 
@@ -1524,17 +1397,6 @@ public class BusinessMain extends MainDesign {
         panel.add(field);
         panel.add(Box.createVerticalStrut(10));
     }
-
-    private JLabel createFormLabel(String text) {
-
-        JLabel label = new JLabel(text);
-        label.setFont(boldFont);
-        label.setForeground(mainTextColor);
-
-        return label;
-    }
-
-
 
 
     private void showDatabaseError(String message) {

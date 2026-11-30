@@ -18,6 +18,7 @@ public class Main {
     public static BusinessMain bm;
     public static ArrayList<Product> products = new ArrayList<>();
     public static ArrayList<CustomRequest> customRequests = new ArrayList<>();
+    public static ArrayList<Cart> cartItems = new ArrayList<>();
 
     public static void main(String[] args) {
         DataBaseConnection.createDatabase();
@@ -218,13 +219,44 @@ public class Main {
             String preferredDesign = cm.designField.getText().trim();
             int price = 0;
 
-            CustomRequest cr = new CustomRequest(
-                    currentAccount, name, category, price, quantity,
-                    description, size, preferredDesign
-            );
+            if(name.isEmpty() || description.isEmpty() || preferredDesign.isEmpty()){
+                JOptionPane.showMessageDialog(
+                        cm,
+                        "Fill up all the requirements.",
+                        "Submission Field",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+            }
+            else{
+                CustomRequest cr = new CustomRequest(
+                        currentAccount, name, category, price, quantity,
+                        description, size, preferredDesign
+                );
+                cm.requestFrame.dispose();
 
-            int newId = DataAccessObject.insertCustomProduct(cr);
-            cm.requestFrame.dispose();
+
+                int requestId = DataAccessObject.insertCustomProduct(cr);
+
+                if (requestId != -1) {
+                    JOptionPane.showMessageDialog(
+                            cm,
+                            "Your custom sculpture request has been submitted successfully!",
+                            "Request Submitted",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+
+                } else {
+
+                    JOptionPane.showMessageDialog(
+                            cm,
+                            "Failed to submit your custom request. Please try again.",
+                            "Submission Failed",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+
+
         });
 
         cm.saveButton.addActionListener(e -> {
@@ -380,6 +412,24 @@ public class Main {
     public static void loadCustomRequest(){
         customRequests.clear();
         customRequests.addAll(DataAccessObject.getAllCustomProduct());
+    }
+
+    //subtotal sa customer
+    public static void updateSubtotal() {
+
+        if (cm.subtotalLabel == null) {
+            return;
+        }
+
+        double subtotal = 0;
+
+        for (Cart item : cartItems) {
+            subtotal += item.getProduct().getProductPrice() * item.getQuantity();
+        }
+
+        cm.subtotalLabel.setText(
+                "Subtotal: ₱" + String.format("%.2f", subtotal)
+        );
     }
 
     // improve design
