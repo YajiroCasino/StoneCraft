@@ -73,7 +73,7 @@ public class DataBaseConnection {
                             "product_quantity int not null, " +
                             "product_price float not null, " +
                             "purchase_date varchar(50) not null default current_timestamp, " +
-                            "foreign key (customer_id) references accounts(account_id) on delete cascade," +
+                            "foreign key (customer_id) references customer_account(customer_account_id) on delete cascade," +
                             "foreign key (product_id) references product(product_id) on delete cascade" +
                             ")";
 
