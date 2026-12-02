@@ -2,14 +2,14 @@ package Main;
 
 public class Purchase {
 
-    private String customerName;
+    private CustomerAccount customerName;
     private Product product;
     private int quantity;
     private float price;
     private String purchaseDate;
 
 
-    public Purchase(String customerName, Product product, int quantity, float price, String purchaseDate) {
+    public Purchase(CustomerAccount customerName, Product product, int quantity, float price, String purchaseDate) {
         this.customerName = customerName;
         this.product = product;
         this.quantity = quantity;
@@ -17,11 +17,11 @@ public class Purchase {
         this.purchaseDate = purchaseDate;
     }
 
-    public String getCustomerName() {
+    public CustomerAccount getCustomerName() {
         return customerName;
     }
 
-    public void setCustomerName(String customerName) {
+    public void setCustomerName(CustomerAccount customerName) {
         this.customerName = customerName;
     }
 

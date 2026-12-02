@@ -282,7 +282,10 @@ public class DataAccessObject {
             return deleted;
 
         } catch (SQLException e) {
-            try { con.rollback(); } catch (SQLException ignored) { }
+            try {
+                con.rollback();
+            } catch (SQLException ignored) {
+            }
 
             // 23xxx = constraint violation (may purchase history ang product)
             if (e.getSQLState() != null && e.getSQLState().startsWith("23")) {
@@ -292,7 +295,10 @@ public class DataAccessObject {
             return -1;
 
         } finally {
-            try { con.setAutoCommit(true); } catch (SQLException ignored) { }
+            try {
+                con.setAutoCommit(true);
+            } catch (SQLException ignored) {
+            }
         }
     }
 
@@ -607,39 +613,57 @@ public class DataAccessObject {
         }
     }
 
-    // Lahat ng purchases ng lahat ng customer (ginagamit ng BusinessMain.refreshOrders)
+    private static Purchase mapPurchase(ResultSet rs) throws SQLException {
+
+        CustomerAccount customer = new CustomerAccount(
+                rs.getString("customer_name"),
+                rs.getString("account_email_address"),
+                rs.getString("account_contact_number"),
+                rs.getString("account_password"),
+                rs.getString("customer_account_type")
+        );
+        customer.setAccountId(rs.getInt("customer_id"));
+
+        Product product = new Product(
+                rs.getString("product_name"),
+                rs.getString("product_category"),
+                rs.getDouble("current_price"),
+                rs.getInt("stock")
+        );
+        product.setProductId(rs.getInt("product_id"));
+
+        return new Purchase(
+                customer,
+                product,
+                rs.getInt("product_quantity"),
+                rs.getFloat("product_price"),
+                rs.getString("purchase_date")
+        );
+    }
+
+
     public static List<Purchase> getAllPurchase() {
 
         List<Purchase> result = new ArrayList<>();
 
-        String sql = "select o.customer_name, o.product_quantity, o.product_price, "
+        String sql = "select o.customer_id, o.customer_name, o.product_quantity, o.product_price, "
                 + "o.purchase_date, "
+                + "a.account_email_address, a.account_contact_number, a.account_password, "
+                + "c.customer_account_type, "
                 + "p.product_id, p.product_name, p.product_category, "
+                + "p.product_price as current_price, "
                 + "p.product_quantity as stock "
                 + "from purchase o "
                 + "join product p on p.product_id = o.product_id "
+                + "join accounts a on a.account_id = o.customer_id "
+                + "left join customer_account c on c.account_id = a.account_id "
                 + "order by o.purchase_id desc";
 
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-
-                Product product = new Product(
-                        rs.getString("product_name"),
-                        rs.getString("product_category"),
-                        rs.getDouble("product_price"),
-                        rs.getInt("stock")
-                );
-                product.setProductId(rs.getInt("product_id"));
-
-                result.add(new Purchase(
-                        rs.getString("customer_name"),
-                        product,
-                        rs.getInt("product_quantity"),
-                        rs.getFloat("product_price"),
-                        rs.getString("purchase_date")
-                ));
+                result.add(mapPurchase(rs));
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -648,17 +672,21 @@ public class DataAccessObject {
         return result;
     }
 
-    // Purchases ng isang account lang (ginagamit ng CustomerMain.refreshPurchases)
     public static List<Purchase> getPurchasesByAccount(int accountId) {
 
         List<Purchase> result = new ArrayList<>();
 
-        String sql = "select o.customer_name, o.product_quantity, o.product_price, "
+        String sql = "select o.customer_id, o.customer_name, o.product_quantity, o.product_price, "
                 + "o.purchase_date, "
+                + "a.account_email_address, a.account_contact_number, a.account_password, "
+                + "c.customer_account_type, "
                 + "p.product_id, p.product_name, p.product_category, "
+                + "p.product_price as current_price, "
                 + "p.product_quantity as stock "
                 + "from purchase o "
                 + "join product p on p.product_id = o.product_id "
+                + "join accounts a on a.account_id = o.customer_id "
+                + "left join customer_account c on c.account_id = a.account_id "
                 + "where o.customer_id = ? "
                 + "order by o.purchase_id desc";
 
@@ -668,22 +696,7 @@ public class DataAccessObject {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-
-                    Product product = new Product(
-                            rs.getString("product_name"),
-                            rs.getString("product_category"),
-                            rs.getDouble("product_price"),
-                            rs.getInt("stock")
-                    );
-                    product.setProductId(rs.getInt("product_id"));
-
-                    result.add(new Purchase(
-                            rs.getString("customer_name"),
-                            product,
-                            rs.getInt("product_quantity"),
-                            rs.getFloat("product_price"),
-                            rs.getString("purchase_date")
-                    ));
+                    result.add(mapPurchase(rs));
                 }
             }
         } catch (SQLException e) {

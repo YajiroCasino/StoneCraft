@@ -1060,8 +1060,8 @@ public class BusinessMain extends MainDesign {
 
         for (Purchase order : DataAccessObject.getAllPurchase()) {
 
-            String customerName = order.getCustomerName() != null
-                    ? order.getCustomerName() : "Unknown";
+            String customerName = order.getCustomerName().getName() != null
+                    ? order.getCustomerName().getName(): "Unknown";
 
             String productName = order.getProduct() != null
                     ? order.getProduct().getProductName() : "Deleted product";

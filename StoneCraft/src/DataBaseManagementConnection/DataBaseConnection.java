@@ -54,7 +54,7 @@ public class DataBaseConnection {
                     "custom_product_preferred_design varchar(100) not null, " +
                     "account_id int null, " +
                     "custom_product_status varchar(30) not null default 'Pending', " +
-                    "foreign key (account_id) references accounts(account_id) on delete set null)";
+                    "foreign key (account_id) references customer_account(account_id) on delete set null)";
 
             String createCartTable = "create table if not exists cart(" +
                     "cart_id int auto_increment primary key," +
