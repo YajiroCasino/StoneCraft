@@ -4,10 +4,11 @@ import DataBaseManagementConnection.DataAccessObject;
 import Main.CustomRequest;
 import Main.Product;
 import Main.OverViewStats;
-import Main.Order;
+import Main.Purchase;
 import Main.Main;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
 import javax.swing.table.TableColumnModel;
@@ -37,7 +38,7 @@ public class BusinessMain extends MainDesign {
 
     public JButton addButton;
 
-    public JTextField nameField, priceField, stockField;
+    public JTextField nameField, priceField, stockField, dateField;
     public JComboBox<String> categoryBox;
 
     public JMenuItem accountItem, logoutItem;
@@ -69,7 +70,6 @@ public class BusinessMain extends MainDesign {
     private final ArrayList<Product> visibleProducts = new ArrayList<>();
 
 
-    private JPanel requestsListPanel;
     public JComboBox<String> statusFilterBox;
 
     private JPanel profileCardsPanel;
@@ -116,9 +116,6 @@ public class BusinessMain extends MainDesign {
         setVisible(true);
     }
 
-    // =========================================
-    // SIDEBAR
-    // =========================================
 
     public void createSidebar() {
 
@@ -134,7 +131,7 @@ public class BusinessMain extends MainDesign {
         addSidebarTitle("MANAGEMENT");
         addMenuButton("My Products", "Products");
         addMenuButton("Custom Requests", "Requests");
-        addMenuButton("Customer Order", "Orders");   // NEW
+        addMenuButton("Customer Order", "Orders");
 
         sidebarPanel.add(Box.createVerticalGlue());
 
@@ -204,13 +201,13 @@ public class BusinessMain extends MainDesign {
         createOverviewPage();
         createProductsPage();
         createRequestsPage();
-        createOrdersPage();          // NEW
+        createOrdersPage();
         createProfilePage();
 
         pagesPanel.add(overviewPage, "Overview");
         pagesPanel.add(productsPage, "Products");
         pagesPanel.add(requestsPage, "Requests");
-        pagesPanel.add(ordersPage, "Orders");   // NEW
+        pagesPanel.add(ordersPage, "Orders");
         pagesPanel.add(profilePage, "Profile");
     }
 
@@ -229,11 +226,10 @@ public class BusinessMain extends MainDesign {
                 break;
 
             case "Requests":
-                Main.loadCustomRequest();
-                refreshRequests();
+                refreshRequests();   // naglo-load na ng requests mula sa database
                 break;
 
-            case "Orders":           // NEW
+            case "Orders":
                 refreshOrders();
                 break;
 
@@ -249,6 +245,35 @@ public class BusinessMain extends MainDesign {
         updateSidebarSelection();
     }
 
+    // =========================================
+    // LOAD CUSTOM REQUESTS (FIX)
+    // =========================================
+
+    /**
+     * Kinukuha ang lahat ng custom requests direkta sa database at
+     * inilalagay sa sariling list ng BusinessMain. Dati, walang
+     * nagpapasok ng data sa customRequests kaya laging walang laman.
+     */
+    private void loadCustomRequests() {
+
+        customRequests.clear();
+
+        List<CustomRequest> fromDatabase = DataAccessObject.getAllCustomProduct();
+
+        if (fromDatabase != null) {
+            customRequests.addAll(fromDatabase);
+        }
+    }
+
+    /** Ligtas na pangalan ng customer (hindi mag-e-error kahit null ang customer). */
+    private String customerDisplayName(CustomRequest request) {
+
+        if (request.getCustomer() != null && request.getCustomer().getName() != null) {
+            return request.getCustomer().getName();
+        }
+
+        return "Unknown";
+    }
 
 
     // =========================================
@@ -283,6 +308,9 @@ public class BusinessMain extends MainDesign {
     }
 
     public void refreshOverview() {
+
+        Main.loadCustomRequest();     // para tama ang bilang sa stats (kung ginagamit ng Main)
+        loadCustomRequests();         // para sa Recent Custom Requests
 
         this.ov = Main.computeStats();
         statsPanel.removeAll();
@@ -333,46 +361,62 @@ public class BusinessMain extends MainDesign {
     private JPanel createRecentRequestsPanel() {
 
         JPanel panel = createWhiteCard();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setLayout(new BorderLayout(0, 15));
 
         JLabel titleLabel = new JLabel("Recent Custom Requests");
         titleLabel.setFont(new Font("Arial", Font.BOLD, 16));
         titleLabel.setForeground(mainTextColor);
-        titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        panel.add(titleLabel);
-        panel.add(Box.createVerticalStrut(15));
+        panel.add(titleLabel, BorderLayout.NORTH);
 
+        if (customRequests.isEmpty()) {
+
+            JLabel emptyLabel = new JLabel("No requests available.");
+            emptyLabel.setFont(mainFont);
+            emptyLabel.setForeground(labelColor);
+
+            panel.add(emptyLabel, BorderLayout.CENTER);
+            return panel;
+        }
+
+        DefaultTableModel recentModel = new DefaultTableModel(
+                new String[]{"Customer", "Sculpture Name", "Preferred Size", "Status"},
+                0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        // Pinakabago muna, hanggang 10 lang
         int count = 0;
 
-        for (int i = customRequests.size() - 1; i >= 0 && count < 4; i--) {
+        for (int i = customRequests.size() - 1; i >= 0 && count < 10; i--) {
 
             CustomRequest request = customRequests.get(i);
 
-            JLabel nameLabel = new JLabel(request.getProductName());
-            nameLabel.setFont(boldFont);
-            nameLabel.setForeground(mainTextColor);
-
-            JLabel customerLabel = new JLabel(
-                    request.getCustomer() + "  |  " + request.getStatus()
-            );
-            customerLabel.setFont(mainFont);
-            customerLabel.setForeground(labelColor);
-
-            nameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-            customerLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-            panel.add(nameLabel);
-            panel.add(Box.createVerticalStrut(4));
-            panel.add(customerLabel);
-            panel.add(Box.createVerticalStrut(12));
+            recentModel.addRow(new Object[]{
+                    customerDisplayName(request),
+                    request.getProductName(),
+                    request.getProductSize(),
+                    request.getStatus()
+            });
 
             count++;
         }
 
-        if (count == 0) {
-            panel.add(new JLabel("No requests available."));
-        }
+        JTable recentTable = new JTable(recentModel);
+        styleTable(recentTable);
+        centerTableContent(recentTable);
+        recentTable.setFillsViewportHeight(true);
+        recentTable.getTableHeader().setResizingAllowed(false);
+
+        JScrollPane scrollPane = new JScrollPane(recentTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(borderColor));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        panel.add(scrollPane, BorderLayout.CENTER);
 
         return panel;
     }
@@ -442,6 +486,7 @@ public class BusinessMain extends MainDesign {
 
         productTable = new JTable(productTableModel);
         styleTable(productTable);
+        centerTableContent(productTable);   // CENTER ANG LAMAN NG TABLE
 
         productTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 
@@ -545,6 +590,7 @@ public class BusinessMain extends MainDesign {
 
     public void addProduct() {
 
+        // Ang dialog ay sarado na pagbalik nito (valid na input o cancel)
         Product newProduct = showProductDialog(null);
 
         if (newProduct != null) {
@@ -623,12 +669,21 @@ public class BusinessMain extends MainDesign {
 
         if (choice == JOptionPane.YES_OPTION) {
 
-            if (DataAccessObject.deleteProduct(selectedProduct.getProductId()) <= 0) {
+            int result = DataAccessObject.deleteProduct(selectedProduct.getProductId());
+
+            if (result == -2) {
+                showDatabaseError("This product can't be deleted because customers "
+                        + "have already ordered it.");
+                return;
+            }
+
+            if (result <= 0) {
                 showDatabaseError("Failed to delete the product from the database.");
                 return;
             }
 
-            products.remove(selectedProduct);
+            int deletedId = selectedProduct.getProductId();
+            products.removeIf(p -> p.getProductId() == deletedId);
 
             refreshProducts();
             refreshOverview();
@@ -651,35 +706,65 @@ public class BusinessMain extends MainDesign {
             stockField.setText(String.valueOf(existingProduct.getProductQuantity()));
         }
 
+        final Product[] result = {null};
+
+        JDialog productDialog = new JDialog(
+                this,
+                existingProduct == null ? "Add Product" : "Edit Product",
+                true
+        );
+        productDialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        productDialog.setResizable(false);
+
+        JPanel mainPanel = new JPanel(new BorderLayout(0, 12));
+        mainPanel.setBackground(Color.WHITE);
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(20, 25, 15, 25));
+
         JPanel formPanel = new JPanel();
         formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
         formPanel.setBackground(Color.WHITE);
-        formPanel.setPreferredSize(new Dimension(340, 290));
+        formPanel.setPreferredSize(new Dimension(340, 300));
 
         addFormRow(formPanel, "Product Name", nameField);
         addFormRow(formPanel, "Category", categoryBox);
         addFormRow(formPanel, "Price (\u20B1)", priceField);
         addFormRow(formPanel, "Stock", stockField);
 
-        while (true) {
+        // Error message sa loob ng form
+        JLabel errorLabel = new JLabel(" ");
+        errorLabel.setFont(mainFont);
+        errorLabel.setForeground(deleteColor);
 
-            int result = JOptionPane.showConfirmDialog(
-                    this,
-                    formPanel,
-                    existingProduct == null ? "Add Product" : "Edit Product",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.PLAIN_MESSAGE
-            );
+        JPanel bottomPanel = new JPanel(new BorderLayout(0, 8));
+        bottomPanel.setBackground(Color.WHITE);
 
-            if (result != JOptionPane.OK_OPTION) {
-                return null;
-            }
+        JButton cancelButton = new JButton("Cancel");
+        JButton confirmButton = new JButton("Confirm");
+
+        styleButton(cancelButton, new Color(235, 233, 229), mainTextColor);
+        styleButton(confirmButton, copperColor, Color.WHITE);
+
+        cancelButton.setPreferredSize(new Dimension(100, 38));
+        confirmButton.setPreferredSize(new Dimension(110, 38));
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        buttonPanel.setBackground(Color.WHITE);
+        buttonPanel.add(cancelButton);
+        buttonPanel.add(confirmButton);
+
+        bottomPanel.add(errorLabel, BorderLayout.NORTH);
+        bottomPanel.add(buttonPanel, BorderLayout.SOUTH);
+
+        mainPanel.add(formPanel, BorderLayout.CENTER);
+        mainPanel.add(bottomPanel, BorderLayout.SOUTH);
+
+        confirmButton.addActionListener(e -> {
 
             String name = nameField.getText().trim();
 
             if (name.isEmpty()) {
-                showWarning("Please enter a product name.");
-                continue;
+                errorLabel.setText("Please enter a product name.");
+                return;
             }
 
             double price;
@@ -689,27 +774,45 @@ public class BusinessMain extends MainDesign {
                 price = Double.parseDouble(priceField.getText().trim());
                 stock = Integer.parseInt(stockField.getText().trim());
             } catch (NumberFormatException ex) {
-                showWarning("Price and stock must be valid numbers.");
-                continue;
+                errorLabel.setText("Price and stock must be valid numbers.");
+                return;
             }
 
             if (price <= 0 || stock < 0) {
-                showWarning("Price must be above 0 and stock cannot be negative.");
-                continue;
+                errorLabel.setText("Price must be above 0 and stock cannot be negative.");
+                return;
             }
 
-            return new Product(
+            result[0] = new Product(
                     name,
                     (String) categoryBox.getSelectedItem(),
                     price,
                     stock
             );
-        }
+
+            // AGAD NA MAWAWALA ANG FORM
+            productDialog.dispose();
+        });
+
+        cancelButton.addActionListener(e -> productDialog.dispose());
+
+        productDialog.setContentPane(mainPanel);
+        productDialog.getRootPane().setDefaultButton(confirmButton);
+        productDialog.pack();
+        productDialog.setLocationRelativeTo(this);
+        productDialog.setVisible(true);   // naghihintay dito hanggang ma-dispose
+
+        return result[0];
     }
 
     // =========================================
-    // CUSTOM REQUESTS PAGE
+    // CUSTOM REQUESTS PAGE (TABLE)
     // =========================================
+
+    private DefaultTableModel requestTableModel;
+    private JTable requestTable;
+    private JComboBox<String> requestStatusBox;
+    private final ArrayList<CustomRequest> visibleRequests = new ArrayList<>();
 
     private void createRequestsPage() {
 
@@ -725,6 +828,8 @@ public class BusinessMain extends MainDesign {
                 BorderLayout.NORTH
         );
 
+        // FILTER
+
         JPanel filterPanel = new JPanel(new BorderLayout());
         filterPanel.setBackground(backgroundColor);
 
@@ -738,159 +843,157 @@ public class BusinessMain extends MainDesign {
 
         statusFilterBox = new JComboBox<>(filterOptions);
         styleComboBox(statusFilterBox);
-        statusFilterBox.addActionListener(e -> refreshRequests());
+        statusFilterBox.addActionListener(e -> renderRequests());
 
         filterPanel.add(filterLabel, BorderLayout.WEST);
         filterPanel.add(statusFilterBox, BorderLayout.EAST);
 
         topPanel.add(filterPanel, BorderLayout.SOUTH);
 
-        requestsListPanel = new JPanel();
-        requestsListPanel.setLayout(new BoxLayout(requestsListPanel, BoxLayout.Y_AXIS));
-        requestsListPanel.setBackground(backgroundColor);
+        // TABLE
 
-        JScrollPane requestScrollPane = new JScrollPane(requestsListPanel);
-        requestScrollPane.setBorder(null);
-        requestScrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        requestTableModel = new DefaultTableModel(
+                new String[]{"Customer", "Sculpture Name", "Preferred Size", "Design", "Status"},
+                0
+        ) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        requestTable = new JTable(requestTableModel);
+        styleTable(requestTable);
+        centerTableContent(requestTable);
+        requestTable.setFillsViewportHeight(true);
+        requestTable.getTableHeader().setResizingAllowed(false);
+
+        // Pag may pinili na row, ipakita ang status niya sa dropdown sa baba
+        requestTable.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                CustomRequest selected = getSelectedRequest();
+                if (selected != null && selected.getStatus() != null) {
+                    requestStatusBox.setSelectedItem(selected.getStatus());
+                }
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(requestTable);
+        scrollPane.setBorder(BorderFactory.createLineBorder(borderColor));
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        JPanel tableCard = createWhiteCard();
+        tableCard.setLayout(new BorderLayout());
+        tableCard.add(scrollPane, BorderLayout.CENTER);
+
+        // ACTIONS (para sa napiling row)
+
+        JLabel statusLabel = new JLabel("Change status of selected request:");
+        statusLabel.setFont(mainFont);
+        statusLabel.setForeground(labelColor);
+
+        requestStatusBox = new JComboBox<>(STATUSES);
+        styleComboBox(requestStatusBox);
+        requestStatusBox.setPreferredSize(new Dimension(150, 36));
+
+        JButton updateButton = new JButton("Update Status");
+
+        styleButton(updateButton, copperColor, Color.WHITE);
+
+
+        updateButton.addActionListener(e -> updateSelectedRequestStatus());
+
+        JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actionPanel.setBackground(backgroundColor);
+        actionPanel.add(statusLabel);
+        actionPanel.add(requestStatusBox);
+        actionPanel.add(updateButton);
 
         requestsPage.add(topPanel, BorderLayout.NORTH);
-        requestsPage.add(requestScrollPane, BorderLayout.CENTER);
+        requestsPage.add(tableCard, BorderLayout.CENTER);
+        requestsPage.add(actionPanel, BorderLayout.SOUTH);
     }
 
+    /** Kumukuha ng bagong data sa database, tapos ipapakita sa table. */
     public void refreshRequests() {
 
-        if (requestsListPanel == null) {
+        Main.loadCustomRequest();   // iniwan para sa Main.computeStats()
+        loadCustomRequests();
+
+        renderRequests();
+    }
+
+    /** Pinupuno ang table gamit ang customRequests (may filter). */
+    private void renderRequests() {
+
+        if (requestTableModel == null || statusFilterBox == null) {
             return;
         }
 
         String filter = (String) statusFilterBox.getSelectedItem();
 
-        requestsListPanel.removeAll();
-
-        boolean hasRequests = false;
+        requestTableModel.setRowCount(0);
+        visibleRequests.clear();
 
         for (CustomRequest request : customRequests) {
 
             if ("All Statuses".equals(filter)
-                    || request.getStatus().equals(filter)) {
+                    || (filter != null && filter.equals(request.getStatus()))) {
 
-                JPanel requestCard = createRequestCard(request);
-                requestCard.setAlignmentX(Component.LEFT_ALIGNMENT);
+                visibleRequests.add(request);
 
-                requestsListPanel.add(requestCard);
-                requestsListPanel.add(Box.createVerticalStrut(12));
-
-                hasRequests = true;
+                requestTableModel.addRow(new Object[]{
+                        customerDisplayName(request),
+                        request.getProductName(),
+                        request.getProductSize(),
+                        request.getProductPreferredDesign(),
+                        request.getStatus()
+                });
             }
         }
 
-        if (!hasRequests) {
-
-            JLabel emptyLabel = new JLabel("No custom requests found.");
-            emptyLabel.setFont(mainFont);
-            emptyLabel.setForeground(labelColor);
-
-            requestsListPanel.add(Box.createVerticalStrut(30));
-            requestsListPanel.add(emptyLabel);
-        }
-
-        requestsListPanel.revalidate();
-        requestsListPanel.repaint();
+        requestTable.clearSelection();
     }
 
-    private JPanel createRequestCard(CustomRequest request) {
+    private CustomRequest getSelectedRequest() {
 
-        JPanel card = new JPanel(new BorderLayout(15, 10));
-        card.setBackground(Color.WHITE);
+        int selectedRow = requestTable.getSelectedRow();
 
-        card.setBorder(
-                BorderFactory.createCompoundBorder(
-                        BorderFactory.createLineBorder(borderColor),
-                        BorderFactory.createEmptyBorder(15, 15, 15, 15)
-                )
-        );
-
-        JPanel detailsPanel = new JPanel();
-        detailsPanel.setLayout(new BoxLayout(detailsPanel, BoxLayout.Y_AXIS));
-        detailsPanel.setBackground(Color.WHITE);
-
-        JLabel nameLabel = new JLabel(request.getProductName());
-        nameLabel.setFont(new Font("Arial", Font.BOLD, 16));
-        nameLabel.setForeground(mainTextColor);
-
-        JLabel customerLabel = new JLabel("Customer: " + request.getCustomerName());
-        JLabel sizeLabel = new JLabel("Preferred Size: " + request.getProductSize());
-        JLabel designLabel = new JLabel("Design: " + request.getProductPreferredDesign());
-        JLabel statusLabel = new JLabel("Status: " + request.getStatus());
-
-        JLabel[] detailLabels = {customerLabel, sizeLabel, designLabel};
-
-        for (JLabel label : detailLabels) {
-            label.setFont(mainFont);
-            label.setForeground(labelColor);
+        if (selectedRow < 0) {
+            return null;
         }
 
-        statusLabel.setFont(boldFont);
-        statusLabel.setForeground(copperColor);
+        int modelRow = requestTable.convertRowIndexToModel(selectedRow);
 
-        detailsPanel.add(nameLabel);
-        detailsPanel.add(Box.createVerticalStrut(7));
-
-        for (JLabel label : detailLabels) {
-            detailsPanel.add(label);
+        if (modelRow < 0 || modelRow >= visibleRequests.size()) {
+            return null;
         }
 
-        detailsPanel.add(Box.createVerticalStrut(7));
-        detailsPanel.add(statusLabel);
+        return visibleRequests.get(modelRow);
+    }
 
-        JPanel actionPanel = new JPanel();
-        actionPanel.setLayout(new BoxLayout(actionPanel, BoxLayout.Y_AXIS));
-        actionPanel.setBackground(Color.WHITE);
+    private void updateSelectedRequestStatus() {
 
-        JComboBox<String> requestStatusBox = new JComboBox<>(STATUSES);
-        styleComboBox(requestStatusBox);
-        requestStatusBox.setSelectedItem(request.getStatus());
-        requestStatusBox.setMaximumSize(new Dimension(150, 34));
+        CustomRequest selected = getSelectedRequest();
 
-        JButton updateButton = new JButton("Update Status");
+        if (selected == null) {
+            showWarning("Please select a request to update.");
+            return;
+        }
 
-        styleButton(updateButton, copperColor, Color.WHITE);
-        updateButton.setMaximumSize(new Dimension(150, 36));
+        String newStatus = (String) requestStatusBox.getSelectedItem();
 
-        JButton viewButton = new JButton("View Details");
-        styleButton(viewButton, darkColor, Color.WHITE);
-        viewButton.setMaximumSize(new Dimension(150, 36));
+        selected.setStatus(newStatus);
+        DataAccessObject.updateRequestStatus(selected, newStatus);
 
-        updateButton.addActionListener(e -> {
-            String newStatus = (String) requestStatusBox.getSelectedItem();
-
-            request.setStatus(newStatus);
-            DataAccessObject.updateRequestStatus(request, newStatus);
-
-            refreshRequests();
-            refreshOverview();
-        });
-
-        viewButton.addActionListener(e -> showRequestDetails(request));
-
-        actionPanel.add(requestStatusBox);
-        actionPanel.add(Box.createVerticalStrut(8));
-        actionPanel.add(updateButton);
-        actionPanel.add(Box.createVerticalStrut(8));
-        actionPanel.add(viewButton);
-
-        card.add(detailsPanel, BorderLayout.CENTER);
-        card.add(actionPanel, BorderLayout.EAST);
-
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 190));
-
-        return card;
+        refreshRequests();
+        refreshOverview();
     }
 
     private void showRequestDetails(CustomRequest request) {
 
         String details =
-                "Customer: " + request.getCustomer()
+                "Customer: " + customerDisplayName(request)
                         + "\n\nSculpture Name: " + request.getProductName()
                         + "\n\nDescription: " + request.getProductDescription()
                         + "\n\nPreferred Size: " + request.getProductSize()
@@ -906,7 +1009,7 @@ public class BusinessMain extends MainDesign {
     }
 
     // =========================================
-    // CUSTOMER ORDERS PAGE (NEW)
+    // CUSTOMER ORDERS PAGE
     // =========================================
 
     private void createOrdersPage() {
@@ -931,6 +1034,7 @@ public class BusinessMain extends MainDesign {
 
         JTable orderTable = new JTable(orderTableModel);
         styleTable(orderTable);
+        centerTableContent(orderTable);   // CENTER ANG LAMAN NG TABLE
         orderTable.setFillsViewportHeight(true);
         orderTable.setAutoCreateRowSorter(true);
         orderTable.getTableHeader().setResizingAllowed(false);
@@ -954,7 +1058,7 @@ public class BusinessMain extends MainDesign {
 
         orderTableModel.setRowCount(0);
 
-        for (Order order : DataAccessObject.getAllOrders()) {
+        for (Purchase order : DataAccessObject.getAllPurchase()) {
 
             String customerName = order.getCustomerName() != null
                     ? order.getCustomerName() : "Unknown";
@@ -1110,6 +1214,8 @@ public class BusinessMain extends MainDesign {
         requestCount.setFont(mainFont);
         requestCount.setForeground(labelColor);
         requestCount.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        loadCustomRequests();   // para tama ang bilang sa profile
 
         JLabel requestValue = new JLabel(String.valueOf(customRequests.size()));
         requestValue.setFont(new Font("Arial", Font.BOLD, 25));
@@ -1357,8 +1463,6 @@ public class BusinessMain extends MainDesign {
     // DESIGN HELPERS
     // =========================================
 
-
-
     private void styleTable(JTable table) {
 
         table.setFont(mainFont);
@@ -1380,6 +1484,32 @@ public class BusinessMain extends MainDesign {
         tableHeader.setReorderingAllowed(false);
     }
 
+    /**
+     * Ginagawang naka-center ang laman ng table at ang header text.
+     * Tawagin ito PAGKATAPOS ng styleTable().
+     */
+    private void centerTableContent(JTable table) {
+
+        // CELLS
+        DefaultTableCellRenderer centerRenderer = new DefaultTableCellRenderer();
+        centerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setCellRenderer(centerRenderer);
+        }
+
+        // HEADER (custom renderer para hindi mawala ang dark na kulay)
+        DefaultTableCellRenderer headerRenderer = new DefaultTableCellRenderer();
+        headerRenderer.setHorizontalAlignment(SwingConstants.CENTER);
+        headerRenderer.setBackground(darkColor);
+        headerRenderer.setForeground(Color.WHITE);
+        headerRenderer.setFont(boldFont);
+        headerRenderer.setOpaque(true);
+
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            table.getColumnModel().getColumn(i).setHeaderRenderer(headerRenderer);
+        }
+    }
 
     private void addFormRow(JPanel panel, String labelText, JComponent field) {
 
@@ -1398,7 +1528,6 @@ public class BusinessMain extends MainDesign {
         panel.add(Box.createVerticalStrut(10));
     }
 
-
     private void showDatabaseError(String message) {
 
         JOptionPane.showMessageDialog(
@@ -1408,6 +1537,5 @@ public class BusinessMain extends MainDesign {
                 JOptionPane.ERROR_MESSAGE
         );
     }
-
 
 }

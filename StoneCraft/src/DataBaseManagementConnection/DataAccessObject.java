@@ -4,16 +4,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 import Main.*;
-import com.mysql.cj.protocol.Resultset;
 
 public class DataAccessObject {
 
     static Connection con = DataBaseConnection.getConnection();
 
-    public static int insertAccounts(Accounts accounts){
+    public static int insertAccounts(Accounts accounts) {
         String sqlSyntax = "insert into Accounts(account_name, account_email_address, account_contact_number, account_password, account_type) values (?,?,?,?,?)";
 
-        try(PreparedStatement ps = con.prepareStatement(sqlSyntax, Statement.RETURN_GENERATED_KEYS)){
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, accounts.getName());
             ps.setString(2, accounts.getEmailAddress());
             ps.setString(3, accounts.getContactNumber());
@@ -22,8 +21,8 @@ public class DataAccessObject {
 
             ps.executeUpdate();
 
-            try(ResultSet keys = ps.getGeneratedKeys()){
-                if(keys.next()) return keys.getInt(1);
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getInt(1);
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);
@@ -32,19 +31,19 @@ public class DataAccessObject {
     }
 
 
-    public static boolean updateAccount(Accounts account){
+    public static boolean updateAccount(Accounts account) {
         String sqlSyntax = "update accounts set account_name = ?, account_email_address = ?, account_contact_number = ? where account_id = ?";
-        try(Connection con = DataBaseConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(sqlSyntax)){
+        try (Connection con = DataBaseConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
 
             ps.setString(1, account.getName());
-            ps.setString(2,account.getEmailAddress());
+            ps.setString(2, account.getEmailAddress());
             ps.setString(3, account.getContactNumber());
             ps.setInt(4, account.getAccountId());
 
             return ps.executeUpdate() > 0;
 
-        }catch(SQLException e){
+        } catch (SQLException e) {
             throw new RuntimeException(e);
         }
     }
@@ -246,9 +245,9 @@ public class DataAccessObject {
         return products;
     }
 
-    public static int editProduct(Product product){
+    public static int editProduct(Product product) {
         String sqlSyntax = "update product set product_name = ?, product_category = ?, product_price = ?, product_quantity = ? where product_id = ?";
-        try(PreparedStatement ps = con.prepareStatement(sqlSyntax)){
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
             ps.setString(1, product.getProductName());
             ps.setString(2, product.getProductCategory());
             ps.setDouble(3, product.getProductPrice());
@@ -256,23 +255,45 @@ public class DataAccessObject {
             ps.setInt(5, product.getProductId());
             return ps.executeUpdate();
 
-        }catch(SQLException e){
+        } catch (SQLException e) {
             e.printStackTrace();
         }
         return -1;
     }
 
     public static int deleteProduct(int productId) {
-        String sqlSyntax = "delete from product where product_id = ?";
+        try {
+            con.setAutoCommit(false);
 
-        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
-            ps.setInt(1, productId);
-            return ps.executeUpdate();
+            try (PreparedStatement ps = con.prepareStatement(
+                    "delete from cart where product_id = ?")) {
+                ps.setInt(1, productId);
+                ps.executeUpdate();
+            }
+
+            int deleted;
+            try (PreparedStatement ps = con.prepareStatement(
+                    "delete from product where product_id = ?")) {
+                ps.setInt(1, productId);
+                deleted = ps.executeUpdate();
+            }
+
+            con.commit();
+            return deleted;
 
         } catch (SQLException e) {
+            try { con.rollback(); } catch (SQLException ignored) { }
+
+            // 23xxx = constraint violation (may purchase history ang product)
+            if (e.getSQLState() != null && e.getSQLState().startsWith("23")) {
+                return -2;
+            }
             e.printStackTrace();
+            return -1;
+
+        } finally {
+            try { con.setAutoCommit(true); } catch (SQLException ignored) { }
         }
-        return -1;
     }
 
     public static List<Product> searchProduct(String keyword) {
@@ -288,12 +309,14 @@ public class DataAccessObject {
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    result.add(new Product(
+                    Product p = new Product(
                             rs.getString("product_name"),
                             rs.getString("product_category"),
                             rs.getDouble("product_price"),
                             rs.getInt("product_quantity")
-                    ));
+                    );
+                    p.setProductId(rs.getInt("product_id"));
+                    result.add(p);
                 }
             }
         } catch (SQLException e) {
@@ -373,10 +396,10 @@ public class DataAccessObject {
         return list;
     }
 
-    public static int deleteCustomProduct(int customProductId, int accountId){
+    public static int deleteCustomProduct(int customProductId, int accountId) {
         String sqlSyntax = "delete from custom_products where custom_product_id = ? and account_id = ?";
 
-        try(PreparedStatement ps = con.prepareStatement(sqlSyntax)){
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
             ps.setInt(1, customProductId);
             ps.setInt(2, accountId);
             return ps.executeUpdate();
@@ -390,7 +413,8 @@ public class DataAccessObject {
 
         String sql = "update custom_products set custom_product_status = ? where custom_product_id = ?";
 
-        try {Connection con = DataBaseConnection.getConnection();
+        try {
+            Connection con = DataBaseConnection.getConnection();
             PreparedStatement ps = con.prepareStatement(sql);
 
             ps.setString(1, status);
@@ -402,6 +426,10 @@ public class DataAccessObject {
             e.printStackTrace();
         }
     }
+
+    // =================================
+    // CART
+    // =================================
 
     public static int insertCartItem(Cart cartItem, int accountId) {
         String sql = "insert into cart(product_id, product_cart_quantity, account_id) values(?, ?, ?)";
@@ -455,29 +483,34 @@ public class DataAccessObject {
         return false;
     }
 
-    public static List<Cart> getAllCart() {
+    // BAGO: may accountId na, para cart lang ng naka-login na customer ang makuha
+    public static List<Cart> getAllCart(int accountId) {
         List<Cart> list = new ArrayList<>();
         String sql = "select c.cart_id, c.product_cart_quantity, "
                 + "p.product_id, p.product_name, p.product_category, "
                 + "p.product_price, p.product_quantity "
-                + "from cart c join product p on c.product_id = p.product_id";
+                + "from cart c join product p on c.product_id = p.product_id "
+                + "where c.account_id = ?";
 
         try (Connection c = DataBaseConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+             PreparedStatement ps = c.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                Product p = new Product(
-                        rs.getString("product_name"),
-                        rs.getString("product_category"),
-                        rs.getDouble("product_price"),
-                        rs.getInt("product_quantity")
-                );
-                p.setProductId(rs.getInt("product_id"));
+            ps.setInt(1, accountId);
 
-                Cart cart = new Cart(p, rs.getInt("product_cart_quantity"));
-                cart.setCartId(rs.getInt("cart_id"));
-                list.add(cart);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Product p = new Product(
+                            rs.getString("product_name"),
+                            rs.getString("product_category"),
+                            rs.getDouble("product_price"),
+                            rs.getInt("product_quantity")
+                    );
+                    p.setProductId(rs.getInt("product_id"));
+
+                    Cart cart = new Cart(p, rs.getInt("product_cart_quantity"));
+                    cart.setCartId(rs.getInt("cart_id"));
+                    list.add(cart);
+                }
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -485,17 +518,22 @@ public class DataAccessObject {
         return list;
     }
 
-    public static int insertOrder(String customerName, int productId, int quantity, double price) {
+    // =================================
+    // PURCHASES / CHECKOUT
+    // =================================
 
-        String sql = "insert into orders (customer_name, product_id, product_quantity, product_price) "
-                + "values (?, ?, ?, ?)";
+    public static int insertPurchase(int accountId, String customerName, int productId, int quantity, double price) {
+
+        String sql = "insert into purchase (customer_id, customer_name, product_id, product_quantity, product_price) "
+                + "values (?, ?, ?, ?, ?)";
 
         try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
-            ps.setString(1, customerName);
-            ps.setInt(2, productId);
-            ps.setInt(3, quantity);
-            ps.setDouble(4, price);
+            ps.setInt(1, accountId);
+            ps.setString(2, customerName);
+            ps.setInt(3, productId);
+            ps.setInt(4, quantity);
+            ps.setDouble(5, price);
 
             if (ps.executeUpdate() > 0) {
                 try (ResultSet keys = ps.getGeneratedKeys()) {
@@ -514,7 +552,8 @@ public class DataAccessObject {
             con.setAutoCommit(false);   // lahat o wala
 
             for (Cart item : cartItems) {
-                int id = insertOrder(
+                int id = insertPurchase(
+                        accountId,
                         customerName,
                         item.getProduct().getProductId(),
                         item.getQuantity(),
@@ -554,28 +593,38 @@ public class DataAccessObject {
 
         } catch (SQLException e) {
             e.printStackTrace();
-            try { con.rollback(); } catch (SQLException ignored) {}
+            try {
+                con.rollback();
+            } catch (SQLException ignored) {
+            }
             return false;
 
         } finally {
-            try { con.setAutoCommit(true); } catch (SQLException ignored) {}
+            try {
+                con.setAutoCommit(true);
+            } catch (SQLException ignored) {
+            }
         }
     }
 
-    public static List<Order> getAllOrders() {
+    // Lahat ng purchases ng lahat ng customer (ginagamit ng BusinessMain.refreshOrders)
+    public static List<Purchase> getAllPurchase() {
 
-        List<Order> result = new ArrayList<>();
+        List<Purchase> result = new ArrayList<>();
 
         String sql = "select o.customer_name, o.product_quantity, o.product_price, "
-                + "p.product_id, p.product_name, p.product_category, p.product_quantity as stock "
-                + "from orders o "
+                + "o.purchase_date, "
+                + "p.product_id, p.product_name, p.product_category, "
+                + "p.product_quantity as stock "
+                + "from purchase o "
                 + "join product p on p.product_id = o.product_id "
-                + "order by o.order_id desc";
+                + "order by o.purchase_id desc";
 
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
+
                 Product product = new Product(
                         rs.getString("product_name"),
                         rs.getString("product_category"),
@@ -584,16 +633,63 @@ public class DataAccessObject {
                 );
                 product.setProductId(rs.getInt("product_id"));
 
-                result.add(new Order(
+                result.add(new Purchase(
                         rs.getString("customer_name"),
                         product,
                         rs.getInt("product_quantity"),
-                        rs.getFloat("product_price")
+                        rs.getFloat("product_price"),
+                        rs.getString("purchase_date")
                 ));
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
+
+        return result;
+    }
+
+    // Purchases ng isang account lang (ginagamit ng CustomerMain.refreshPurchases)
+    public static List<Purchase> getPurchasesByAccount(int accountId) {
+
+        List<Purchase> result = new ArrayList<>();
+
+        String sql = "select o.customer_name, o.product_quantity, o.product_price, "
+                + "o.purchase_date, "
+                + "p.product_id, p.product_name, p.product_category, "
+                + "p.product_quantity as stock "
+                + "from purchase o "
+                + "join product p on p.product_id = o.product_id "
+                + "where o.customer_id = ? "
+                + "order by o.purchase_id desc";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, accountId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+
+                    Product product = new Product(
+                            rs.getString("product_name"),
+                            rs.getString("product_category"),
+                            rs.getDouble("product_price"),
+                            rs.getInt("stock")
+                    );
+                    product.setProductId(rs.getInt("product_id"));
+
+                    result.add(new Purchase(
+                            rs.getString("customer_name"),
+                            product,
+                            rs.getInt("product_quantity"),
+                            rs.getFloat("product_price"),
+                            rs.getString("purchase_date")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
         return result;
     }
 }

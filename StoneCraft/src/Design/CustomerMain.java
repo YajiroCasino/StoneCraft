@@ -18,18 +18,20 @@ public class CustomerMain extends MainDesign {
     private JPanel profilePage;
     private JPanel requestPage;
     private JPanel myRequestsPage;
+    private JPanel myPurchasePage;
 
     private JPanel productGrid;
+    private JPanel purchaseListPanel;
 
     private JTextField searchField;
     private JComboBox<String> sortComboBox;
     private JButton cartButton;
+    private JButton purchasesButton;
 
     private final Map<String, JTextField> categorySearchFields =
             new LinkedHashMap<>();
 
     private JPanel searchHolder;
-
 
     private JButton profileButton;
     private JButton logoutButton;
@@ -50,7 +52,6 @@ public class CustomerMain extends MainDesign {
     private JPanel cartContentPanel;
     public JLabel subtotalLabel;
 
-    public JFrame requestFrame = new JFrame("Request");
     public JTextField sculptureNameField;
     public JTextArea descriptionArea;
     public JScrollPane descriptionScroll;
@@ -58,7 +59,7 @@ public class CustomerMain extends MainDesign {
     public JComboBox<String> sizeComboBox;
     public JSpinner quantitySpinner;
     public JTextField designField;
-    public JButton cancelButton  = new JButton("Cancel");
+    public JButton cancelButton = new JButton("Cancel");
     public JButton submitButton = new JButton("Submit Request");
 
     private JPanel requestFormPanel;
@@ -90,14 +91,15 @@ public class CustomerMain extends MainDesign {
         customRequests = new ArrayList<>();
 
         loadProducts();
-        addCartButton();
-        createHeader();
+        createHeader();        // dapat una ang header (gumagawa ng accountPanel)
+        addCartButton();       // pagkatapos ng header
         createSidebar();
 
         createProductContent();
         createProfilePage();
         createCustomRequestPage();
         createMyCustomRequestsPage();
+        createMyPurchasePage();
 
         cardLayout = new CardLayout();
 
@@ -108,6 +110,7 @@ public class CustomerMain extends MainDesign {
         pagesPanel.add(profilePage, "Profile");
         pagesPanel.add(requestPage, "CustomRequest");
         pagesPanel.add(myRequestsPage, "MyCustomRequests");
+        pagesPanel.add(myPurchasePage, "MyPurchases");
 
         loadCart();
 
@@ -167,6 +170,8 @@ public class CustomerMain extends MainDesign {
                 "My Custom Requests",
                 e -> openCustomRequestsFrame()
         );
+
+        // Ang "My Purchases" ay nasa header, katabi ng Cart (tingnan ang addCartButton)
 
         sidebarPanel.add(Box.createVerticalGlue());
 
@@ -333,6 +338,10 @@ public class CustomerMain extends MainDesign {
         } else if ("MyCustomRequests".equals(pageName)) {
 
             refreshCustomRequests();
+
+        } else if ("MyPurchases".equals(pageName)) {
+
+            refreshPurchases();
         }
 
         cardLayout.show(pagesPanel, pageName);
@@ -409,13 +418,6 @@ public class CustomerMain extends MainDesign {
         searchHolder = new JPanel(new BorderLayout(8, 0));
         searchHolder.setBackground(backgroundColor);
         searchHolder.setPreferredSize(new Dimension(0, 40));
-
-        JButton searchButton = new JButton("Search");
-        styleButton(searchButton, copperColor, Color.WHITE);
-
-        searchButton.addActionListener(e -> searchProducts());
-
-        searchHolder.add(searchButton, BorderLayout.EAST);
 
         JPanel filterPanel = new JPanel(new BorderLayout());
         filterPanel.setBackground(backgroundColor);
@@ -678,7 +680,7 @@ public class CustomerMain extends MainDesign {
                 }
 
                 cartItem.setQuantity(cartItem.getQuantity() + 1);
-                DataAccessObject.updateCartQuantity(cartItem,Main.currentAccount.getAccountId());
+                DataAccessObject.updateCartQuantity(cartItem, Main.currentAccount.getAccountId());
 
                 alreadyAdded = true;
                 break;
@@ -786,10 +788,8 @@ public class CustomerMain extends MainDesign {
                         "StoneCraft",
                         JOptionPane.INFORMATION_MESSAGE
                 );
-                return;   // <-- importante, para hindi tumuloy sa checkout
+                return;
             }
-
-            int customerId = Main.currentAccount.getAccountId();
 
             boolean success = DataAccessObject.checkoutCart(
                     cartItems,
@@ -801,9 +801,16 @@ public class CustomerMain extends MainDesign {
                 cartItems.clear();
                 refreshCart();
                 updateCartButton();
-                loadProducts();   // para updated ang stock sa product list
+
+                // i-refresh ang stock sa product list
+                loadProducts();
+                displayProducts(selectedCategory, searchField.getText());
+
                 JOptionPane.showMessageDialog(cartFrame, "Checkout Successful.",
                         "StoneCraft", JOptionPane.INFORMATION_MESSAGE);
+
+                cartFrame.dispose();          // isara ang cart window
+                showPage("MyPurchases");      // ipakita agad ang purchases
             } else {
                 JOptionPane.showMessageDialog(cartFrame,
                         "Checkout failed. Maybe insufficient stock.",
@@ -943,7 +950,7 @@ public class CustomerMain extends MainDesign {
 
         removeButton.addActionListener(e -> {
 
-            DataAccessObject.deleteCartItem(item,Main.currentAccount.getAccountId());
+            DataAccessObject.deleteCartItem(item, Main.currentAccount.getAccountId());
             cartItems.remove(item);
 
             refreshCart();
@@ -1330,7 +1337,6 @@ public class CustomerMain extends MainDesign {
     }
 
 
-
     // =================================
     // MY CUSTOM REQUESTS PAGE
     // =================================
@@ -1644,7 +1650,7 @@ public class CustomerMain extends MainDesign {
         cancelRequestButton.setPreferredSize(new Dimension(125, 35));
         cancelRequestButton.setMaximumSize(new Dimension(125, 35));
 
-        cancelRequestButton.addActionListener( e ->
+        cancelRequestButton.addActionListener(e ->
                 cancelCustomRequest(customRequest));
 
         actionPanel.add(viewButton);
@@ -1706,8 +1712,11 @@ public class CustomerMain extends MainDesign {
             status = "Pending";
         }
 
-        if ("Cancelled".equalsIgnoreCase(status) || "Completed".equalsIgnoreCase(status) || "Accepted".equalsIgnoreCase(status)
-                || "In Progress".equalsIgnoreCase(status) || "Declined".equalsIgnoreCase(status)) {
+        if ("Cancelled".equalsIgnoreCase(status)
+                || "Completed".equalsIgnoreCase(status)
+                || "Accepted".equalsIgnoreCase(status)
+                || "In Progress".equalsIgnoreCase(status)
+                || "Declined".equalsIgnoreCase(status)) {
 
             JOptionPane.showMessageDialog(
                     this,
@@ -1719,6 +1728,7 @@ public class CustomerMain extends MainDesign {
 
             return;
         }
+
         JDialog editDialog = new JDialog(
                 this,
                 "Edit Custom Request",
@@ -1799,8 +1809,8 @@ public class CustomerMain extends MainDesign {
                 )
         );
 
-        JTextField designField = createFormField();
-        designField.setText(request.getProductPreferredDesign());
+        JTextField editDesignField = createFormField();
+        editDesignField.setText(request.getProductPreferredDesign());
 
         JPanel formPanel = new JPanel(new GridLayout(0, 1, 0, 5));
         formPanel.setBackground(Color.WHITE);
@@ -1810,7 +1820,7 @@ public class CustomerMain extends MainDesign {
         addEditField(formPanel, "Category", categoryField);
         addEditField(formPanel, "Preferred Size", sizeField);
         addEditField(formPanel, "Quantity", quantityField);
-        addEditField(formPanel, "Preferred Design / Style", designField);
+        addEditField(formPanel, "Preferred Design / Style", editDesignField);
 
         JScrollPane formScroll = new JScrollPane(formPanel);
         formScroll.setBorder(null);
@@ -1856,11 +1866,11 @@ public class CustomerMain extends MainDesign {
                     (Integer) quantityField.getValue()
             );
             request.setProductPreferredDesign(
-                    designField.getText().trim()
+                    editDesignField.getText().trim()
             );
 
-            // This edit is currently local only.
-            // DAO does not yet have an updateCustomProduct method.
+            // TODO: local lang ang edit na ito.
+            // Gumawa ng DataAccessObject.updateCustomProduct(...) para ma-save sa database.
 
             editDialog.dispose();
             refreshCustomRequests();
@@ -1905,108 +1915,66 @@ public class CustomerMain extends MainDesign {
 
     private void cancelCustomRequest(CustomRequest request) {
 
-        if ("Cancelled".equalsIgnoreCase(request.getStatus())) {
+        String status = request.getStatus();
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "This cancelled request has been removed.",
-                    "Cancel Request",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-
-            DataAccessObject.deleteCustomProduct(
-                    request.getProductId(),
-                    Main.currentAccount.getAccountId()
-            );
-
-            refreshCustomRequests();
-
-
-            return;
+        if (status == null || status.trim().isEmpty()) {
+            status = "Pending";
         }
 
-        if ("Completed".equalsIgnoreCase(request.getStatus())) {
+        switch (status.toLowerCase()) {
 
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Completed requests can no longer be cancelled.",
-                    "Cancel Request",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Completed requests can no longer be cancelled.",
-                    "Edit",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-
-
-
-            return;
-        }
-
-        if ("Accepted".equalsIgnoreCase(request.getStatus())) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "This request has already been accepted and can no longer be cancelled.",
-                    "Cancel Request",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            return;
-        }
-        if ("In Progress".equalsIgnoreCase(request.getStatus())) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "This request is already in progress and can no longer be cancelled.",
-                    "Cancel Request",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "This request is already in progress and can no longer be cancelled.",
-                    "Edit",
-                    JOptionPane.WARNING_MESSAGE
-            );
-
-            return;
-        }
-
-        if ("Declined".equalsIgnoreCase(request.getStatus())) {
-
-            int declinedChoice = JOptionPane.showConfirmDialog(
-                    this,
-                    "This request was declined. Do you want to cancel it?",
-                    "Edit",
-                    JOptionPane.YES_NO_OPTION,
-                    JOptionPane.QUESTION_MESSAGE
-            );
-
-            if (declinedChoice == JOptionPane.YES_OPTION) {
-
-                request.setStatus("Cancelled");
-
-                DataAccessObject.updateRequestStatus(request, "Cancelled");
-
+            case "cancelled":
+                DataAccessObject.deleteCustomProduct(
+                        request.getProductId(),
+                        Main.currentAccount.getAccountId()
+                );
                 refreshCustomRequests();
-
                 JOptionPane.showMessageDialog(
                         this,
-                        "Your custom request has been cancelled.",
-                        "Request Cancelled",
+                        "This cancelled request has been removed.",
+                        "Cancel Request",
                         JOptionPane.INFORMATION_MESSAGE
                 );
-            }
+                return;
 
-            return;
+            case "completed":
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Completed requests can no longer be cancelled.",
+                        "Cancel Request",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+                return;
+
+            case "accepted":
+                JOptionPane.showMessageDialog(
+                        this,
+                        "This request has already been accepted and can no longer be cancelled.",
+                        "Cancel Request",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+
+            case "in progress":
+                JOptionPane.showMessageDialog(
+                        this,
+                        "This request is already in progress and can no longer be cancelled.",
+                        "Cancel Request",
+                        JOptionPane.WARNING_MESSAGE
+                );
+                return;
+
+            default:
+                break;
         }
+
+        String message = "declined".equalsIgnoreCase(status)
+                ? "This request was declined. Do you want to cancel it?"
+                : "Are you sure you want to cancel this custom request?";
 
         int choice = JOptionPane.showConfirmDialog(
                 this,
-                "Are you sure you want to cancel this custom request?",
+                message,
                 "Cancel Custom Request",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE
@@ -2113,6 +2081,9 @@ public class CustomerMain extends MainDesign {
                     && !account.getEmailAddress().trim().isEmpty()) {
                 profileEmail = account.getEmailAddress();
             }
+
+            // TODO: kung may getAddress() ang Accounts, ilagay dito:
+            // profileAddress = account.getAddress();
         }
 
         profileDetailsPanel.removeAll();
@@ -2361,13 +2332,25 @@ public class CustomerMain extends MainDesign {
         return row;
     }
 
-    private void addCartButton(){
+    // =================================
+    // HEADER BUTTONS: MY PURCHASES + CART
+    // =================================
+
+    private void addCartButton() {
+
+        purchasesButton = new JButton("My Purchases");
+        styleButton(purchasesButton, copperColor, Color.WHITE);
+        purchasesButton.addActionListener(e -> showPage("MyPurchases"));
+
         cartButton = new JButton("Cart (0)");
         styleButton(cartButton, copperColor, Color.WHITE);
         cartButton.addActionListener(e -> openCartFrame());
 
+        // Kung gusto mong nasa kanan ang My Purchases, palitan ang pagkakasunod nito
+        accountPanel.add(purchasesButton);
         accountPanel.add(cartButton);
     }
+
     private void loadProducts() {
         products.clear();
         products.addAll(DataAccessObject.getAllProduct());
@@ -2375,7 +2358,9 @@ public class CustomerMain extends MainDesign {
 
     private void loadCart() {
         cartItems.clear();
-        cartItems.addAll(DataAccessObject.getAllCart());
+        cartItems.addAll(DataAccessObject.getAllCart(
+                Main.currentAccount.getAccountId()
+        ));
 
         updateCartButton();
     }
@@ -2501,15 +2486,15 @@ public class CustomerMain extends MainDesign {
 
         buttonPanel.setBackground(Color.WHITE);
 
-        JButton cancelButton = new JButton("Cancel");
+        JButton dialogCancelButton = new JButton("Cancel");
 
-        styleButton(cancelButton, new Color(235, 233, 229), mainTextColor);
+        styleButton(dialogCancelButton, new Color(235, 233, 229), mainTextColor);
         styleButton(saveButton, copperColor, Color.WHITE);
 
-        cancelButton.setPreferredSize(new Dimension(105, 40));
+        dialogCancelButton.setPreferredSize(new Dimension(105, 40));
         saveButton.setPreferredSize(new Dimension(135, 40));
 
-        buttonPanel.add(cancelButton);
+        buttonPanel.add(dialogCancelButton);
         buttonPanel.add(saveButton);
 
         mainPanel.add(headerPanel, BorderLayout.NORTH);
@@ -2518,7 +2503,7 @@ public class CustomerMain extends MainDesign {
 
         dialog.setContentPane(mainPanel);
 
-        cancelButton.addActionListener(e -> dialog.dispose());
+        dialogCancelButton.addActionListener(e -> dialog.dispose());
 
         dialog.getRootPane().setDefaultButton(saveButton);
 
@@ -2550,5 +2535,191 @@ public class CustomerMain extends MainDesign {
             dispose();
             Main.loginProcess();
         }
+    }
+
+    // =================================
+    // MY PURCHASES PAGE
+    // =================================
+
+    private void createMyPurchasePage() {
+
+        myPurchasePage = new JPanel(new BorderLayout(0, 20));
+        myPurchasePage.setBackground(backgroundColor);
+
+        myPurchasePage.setBorder(
+                BorderFactory.createEmptyBorder(30, 40, 25, 40)
+        );
+
+        JPanel headerPanel = new JPanel(new BorderLayout());
+        headerPanel.setOpaque(false);
+
+        JPanel titlePanel = createPageTitle(
+                "My Purchases",
+                "View the products you have purchased."
+        );
+
+        headerPanel.add(titlePanel, BorderLayout.WEST);
+
+        JLabel purchaseBadge = new JLabel("PURCHASE HISTORY");
+        purchaseBadge.setFont(new Font("Arial", Font.BOLD, 10));
+        purchaseBadge.setForeground(copperColor);
+        purchaseBadge.setOpaque(true);
+        purchaseBadge.setBackground(new Color(250, 240, 229));
+        purchaseBadge.setBorder(
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        );
+
+        headerPanel.add(purchaseBadge, BorderLayout.EAST);
+
+        JPanel contentCard = createWhiteCard();
+        contentCard.setLayout(new BorderLayout());
+
+        contentCard.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(borderColor),
+                        BorderFactory.createEmptyBorder(22, 25, 22, 25)
+                )
+        );
+
+        purchaseListPanel = new JPanel();
+        purchaseListPanel.setLayout(new BoxLayout(
+                purchaseListPanel, BoxLayout.Y_AXIS
+        ));
+
+        purchaseListPanel.setBackground(Color.WHITE);
+
+        JScrollPane scrollPane = new JScrollPane(purchaseListPanel);
+        scrollPane.setBorder(null);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(15);
+        scrollPane.getViewport().setBackground(Color.WHITE);
+
+        contentCard.add(scrollPane, BorderLayout.CENTER);
+
+        myPurchasePage.add(headerPanel, BorderLayout.NORTH);
+        myPurchasePage.add(contentCard, BorderLayout.CENTER);
+    }
+
+    private void refreshPurchases() {
+
+        if (purchaseListPanel == null) {
+            return;
+        }
+
+        purchaseListPanel.removeAll();
+
+        List<Purchase> purchases = null;
+
+        if (Main.currentAccount != null) {
+            // Purchases lang ng naka-login na account ang kukunin
+            purchases = DataAccessObject.getPurchasesByAccount(
+                    Main.currentAccount.getAccountId()
+            );
+        }
+
+        if (purchases == null || purchases.isEmpty()) {
+
+            JPanel emptyPanel = new JPanel();
+            emptyPanel.setLayout(new BoxLayout(
+                    emptyPanel, BoxLayout.Y_AXIS
+            ));
+
+            emptyPanel.setBackground(Color.WHITE);
+            emptyPanel.setBorder(
+                    BorderFactory.createEmptyBorder(55, 10, 55, 10)
+            );
+
+            JLabel emptyTitle = new JLabel("No Purchases Yet");
+            emptyTitle.setFont(new Font("Arial", Font.BOLD, 18));
+            emptyTitle.setForeground(mainTextColor);
+            emptyTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+            JLabel emptyDescription = new JLabel(
+                    "Products you buy will appear here."
+            );
+
+            emptyDescription.setFont(mainFont);
+            emptyDescription.setForeground(labelColor);
+            emptyDescription.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+            emptyPanel.add(emptyTitle);
+            emptyPanel.add(Box.createVerticalStrut(8));
+            emptyPanel.add(emptyDescription);
+
+            purchaseListPanel.add(emptyPanel);
+
+        } else {
+
+            for (Purchase purchase : purchases) {
+                purchaseListPanel.add(createPurchaseCard(purchase));
+                purchaseListPanel.add(Box.createVerticalStrut(12));
+            }
+        }
+
+        purchaseListPanel.revalidate();
+        purchaseListPanel.repaint();
+    }
+
+    private JPanel createPurchaseCard(Purchase purchase) {
+
+        JPanel card = new JPanel(new BorderLayout(15, 5));
+        card.setBackground(Color.WHITE);
+
+        card.setBorder(
+                BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(borderColor),
+                        BorderFactory.createEmptyBorder(16, 20, 16, 20)
+                )
+        );
+
+        JPanel details = new JPanel();
+        details.setLayout(new BoxLayout(details, BoxLayout.Y_AXIS));
+        details.setOpaque(false);
+
+        JLabel category = new JLabel(
+                purchase.getProduct().getProductCategory() != null
+                        ? purchase.getProduct().getProductCategory().toUpperCase()
+                        : "PRODUCT"
+        );
+        category.setFont(new Font("Arial", Font.BOLD, 10));
+        category.setForeground(copperColor);
+
+        JLabel name = new JLabel(purchase.getProduct().getProductName());
+        name.setFont(new Font("Arial", Font.BOLD, 16));
+        name.setForeground(mainTextColor);
+
+        // Ginagamit ang quantity at price mula sa Purchase mismo (ang aktwal na binili),
+        // hindi ang kasalukuyang stock/presyo ng Product.
+        float lineTotal = purchase.getPrice() * purchase.getQuantity();
+
+        JLabel qtyPrice = new JLabel(
+                "Qty: " + purchase.getQuantity()
+                        + "  •  ₱" + String.format("%.2f", purchase.getPrice())
+                        + "  •  Total: ₱" + String.format("%.2f", lineTotal)
+        );
+        qtyPrice.setFont(mainFont);
+        qtyPrice.setForeground(labelColor);
+
+        JLabel date = new JLabel("Purchased: " + purchase.getPurchaseDate());
+        date.setFont(mainFont);
+        date.setForeground(labelColor);
+
+        details.add(category);
+        details.add(Box.createVerticalStrut(5));
+        details.add(name);
+        details.add(Box.createVerticalStrut(7));
+        details.add(qtyPrice);
+        details.add(Box.createVerticalStrut(3));
+        details.add(date);
+
+        JPanel right = new JPanel();
+        right.setLayout(new BoxLayout(right, BoxLayout.Y_AXIS));
+        right.setOpaque(false);
+
+        card.add(details, BorderLayout.CENTER);
+        card.add(right, BorderLayout.EAST);
+
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
+
+        return card;
     }
 }

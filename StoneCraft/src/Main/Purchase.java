@@ -1,17 +1,20 @@
 package Main;
 
-public class Order {
+public class Purchase {
 
     private String customerName;
     private Product product;
     private int quantity;
     private float price;
+    private String purchaseDate;
 
-    public Order(String customerName, Product product, int quantity, float price) {
+
+    public Purchase(String customerName, Product product, int quantity, float price, String purchaseDate) {
         this.customerName = customerName;
         this.product = product;
         this.quantity = quantity;
         this.price = price;
+        this.purchaseDate = purchaseDate;
     }
 
     public String getCustomerName() {
@@ -44,5 +47,12 @@ public class Order {
 
     public void setPrice(float price) {
         this.price = price;
+    }
+    public String getPurchaseDate(){
+        return purchaseDate;
+    }
+
+    public void setPurchaseDate(String purchaseDate){
+        this.purchaseDate = purchaseDate;
     }
 }

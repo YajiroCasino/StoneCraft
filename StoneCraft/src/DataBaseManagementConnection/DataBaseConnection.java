@@ -64,13 +64,16 @@ public class DataBaseConnection {
                     "foreign key (product_id) references product(product_id) on delete cascade," +
                     "foreign key (account_id) references accounts(account_id) on delete cascade)";
 
-            String createOrderTable =
-                    "create table if not exists orders (" +
-                            "order_id int auto_increment primary key, " +
+            String createPurchaseTable =
+                    "create table if not exists purchase (" +
+                            "purchase_id int auto_increment primary key, " +
+                            "customer_id int not null," +
                             "customer_name varchar(100) not null, " +
                             "product_id int not null, " +
                             "product_quantity int not null, " +
                             "product_price float not null, " +
+                            "purchase_date varchar(50) not null default current_timestamp, " +
+                            "foreign key (customer_id) references accounts(account_id) on delete cascade," +
                             "foreign key (product_id) references product(product_id) on delete cascade" +
                             ")";
 
@@ -80,7 +83,7 @@ public class DataBaseConnection {
             st.executeUpdate(createBusinessAccountTable);
             st.executeUpdate(createCustomProductTable);
             st.executeUpdate(createCartTable);
-            st.executeUpdate(createOrderTable);
+            st.executeUpdate(createPurchaseTable);
 
         } catch (SQLException e) {
             e.printStackTrace();

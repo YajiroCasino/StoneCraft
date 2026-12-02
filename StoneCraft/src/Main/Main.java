@@ -3,7 +3,6 @@ package Main;
 import Design.*;
 import DataBaseManagementConnection.*;
 import javax.swing.*;
-import javax.xml.crypto.Data;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.*;
@@ -27,19 +26,18 @@ public class Main {
 
     public static void signUpProcess() {
         su = new SignUp();
-        su.createAccount.addActionListener(e -> {
 
-            su.nameWarning.setText("");
-            su.emailWarning.setText("");
-            su.contactWarning.setText("");
-            su.passwordWarning.setText("");
+        su.nameWarning.setText("");
+        su.emailWarning.setText("");
+        su.contactWarning.setText("");
+        su.passwordWarning.setText("");
+        su.createAccount.addActionListener(e ->{
 
             String name = su.nameField.getText().trim();
             String email = su.emailField.getText().trim();
             String contactNumber = su.contactField.getText().trim();
             String password = su.passwordField.getText().trim();
             String password2 = su.confirmField.getText().trim();
-
             if (name.equals("Juan Dela Cruz")) name = "";
             if (email.equals("name@gmail.com")) email = "";
             if (contactNumber.equals("09XX XXX XXXX")) contactNumber = "";
@@ -101,7 +99,6 @@ public class Main {
                 JOptionPane.showMessageDialog(su, "Failed to create your account.");
                 return;
             }
-
             acc.setAccountId(newId);
             currentAccount = acc;
 
@@ -115,6 +112,7 @@ public class Main {
                 customerProcess();
             }
         });
+
 
         su.login.addMouseListener(new MouseAdapter() {
             public void mouseClicked(MouseEvent e) {
@@ -232,7 +230,6 @@ public class Main {
                         currentAccount, name, category, price, quantity,
                         description, size, preferredDesign
                 );
-                cm.requestFrame.dispose();
 
 
                 int requestId = DataAccessObject.insertCustomProduct(cr);
@@ -332,10 +329,6 @@ public class Main {
             bm.showProfile();
         });
 
-        bm.addButton.addActionListener(e -> {
-            bm.addProduct();
-        });
-
         bm.saveButton.addActionListener(e -> {
 
             String name = bm.editNameField.getText().trim();
@@ -432,9 +425,5 @@ public class Main {
         );
     }
 
-    // improve design
-
-    // ayusin ang join na  shoshow yung  account and product
-    //yung sa custome nam lang di sya like
-    //ayusin yung code at design if posible ipasa sa main ang lahat ng function
+    //input  validation and retriction lalo na sa pag aadd ng product and order
 }
