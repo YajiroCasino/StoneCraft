@@ -735,10 +735,7 @@ public class CustomerMain extends MainDesign {
     //udate cart button
     private void updateCartButton() {
 
-        int count = 0;
-        for (Cart item : cartItems) {
-            count += item.getQuantity();   // ito ang per quantity, tanggalin
-        }
+        int count = cartItems.size();
 
         if (cartButton != null) {
             cartButton.setText("Cart (" + count + ")");
