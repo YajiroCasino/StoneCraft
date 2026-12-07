@@ -735,14 +735,13 @@ public class CustomerMain extends MainDesign {
     //udate cart button
     private void updateCartButton() {
 
-        int totalItems = 0;
-
+        int count = 0;
         for (Cart item : cartItems) {
-            totalItems += item.getQuantity();
+            count += item.getQuantity();   // ito ang per quantity, tanggalin
         }
 
         if (cartButton != null) {
-            cartButton.setText("Cart (" + totalItems + ")");
+            cartButton.setText("Cart (" + count + ")");
         }
     }
 
@@ -881,6 +880,8 @@ public class CustomerMain extends MainDesign {
         }
 
         Main.updateSubtotal();
+
+        cartButton.setText("Cart (" + cartItems.size() + ")");
 
         cartContentPanel.revalidate();
         cartContentPanel.repaint();
