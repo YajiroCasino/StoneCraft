@@ -25,7 +25,7 @@ public class DataBaseConnection {
 
             String createAccountTable = "create table if not exists accounts(" +
                     "account_id int auto_increment primary key, " +
-                    "account_name varchar(100) not null, " +
+                    "account_name varchar(100) not null unique, " +
                     "account_email_address varchar(100) not null, " +
                     "account_contact_number varchar(100) not null, " +
                     "account_password varchar(255) not null, " +

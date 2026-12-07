@@ -529,6 +529,11 @@ public class CustomerMain extends MainDesign {
         //for loop
         for (Product product : products) {
 
+            //para sa product na ubos na ang stock
+            if (product.getProductQuantity() <= 0) {
+                continue;
+            }
+
             //search for category
             boolean categoryMatch =
                     category.equals("All Products")
@@ -682,16 +687,19 @@ public class CustomerMain extends MainDesign {
 
         boolean alreadyAdded = false;
 
-
+        // for loop for cartItem
         for (Cart cartItem : cartItems) {
 
+            //if existed na yung cart
             if (cartItem.getProduct().getProductId() == product.getProductId()) {
 
+                //if ang quantity ng cartItem is greater than product quantity pero di man sya napasok since di man ako na set ng quantity for product
                 if (cartItem.getQuantity() >= product.getProductQuantity()) {
                     JOptionPane.showMessageDialog(this, "Not enough stock!");
                     return;
                 }
 
+                //add cart quantity and save na
                 cartItem.setQuantity(cartItem.getQuantity() + 1);
                 DataAccessObject.updateCartQuantity(cartItem, Main.currentAccount.getAccountId());
 
@@ -700,6 +708,7 @@ public class CustomerMain extends MainDesign {
             }
         }
 
+        //if not existed yung cart
         if (!alreadyAdded) {
 
             Cart newItem = new Cart(product, 1);
@@ -723,6 +732,7 @@ public class CustomerMain extends MainDesign {
         );
     }
 
+    //udate cart button
     private void updateCartButton() {
 
         int totalItems = 0;
@@ -736,7 +746,7 @@ public class CustomerMain extends MainDesign {
         }
     }
 
-
+    //for cart to frame or thing gui
     private void openCartFrame() {
 
         if (cartFrame != null && cartFrame.isDisplayable()) {
