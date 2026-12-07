@@ -7,8 +7,12 @@ import Main.*;
 
 public class DataAccessObject {
 
+
+    //connection for existing database
     static Connection con = DataBaseConnection.getConnection();
 
+
+    //Account insert
     public static int insertAccounts(Accounts accounts) {
         String sqlSyntax = "insert into Accounts(account_name, account_email_address, account_contact_number, account_password, account_type) values (?,?,?,?,?)";
 
@@ -31,10 +35,10 @@ public class DataAccessObject {
     }
 
 
+    //Updating Account
     public static boolean updateAccount(Accounts account) {
         String sqlSyntax = "update accounts set account_name = ?, account_email_address = ?, account_contact_number = ? where account_id = ?";
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
 
             ps.setString(1, account.getName());
             ps.setString(2, account.getEmailAddress());
@@ -48,6 +52,7 @@ public class DataAccessObject {
         }
     }
 
+    // getting account by id
     public static Accounts getAccountById(int accountId) {
         String sqlSyntax = "select a.*, b.business_account_type, c.customer_account_type " +
                 "from accounts a " +
@@ -55,8 +60,7 @@ public class DataAccessObject {
                 "left join customer_account c on c.account_id = a.account_id " +
                 "where a.account_id = ?";
 
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
 
             ps.setInt(1, accountId);
 
@@ -93,6 +97,8 @@ public class DataAccessObject {
         return null;
     }
 
+
+    //getting account by name
     public static Accounts getAccountsByName(String name) {
         String sqlSyntax = "select a.*, b.business_account_type, c.customer_account_type " +
                 "from accounts a " +
@@ -100,8 +106,7 @@ public class DataAccessObject {
                 "left join customer_account c on c.account_id = a.account_id " +
                 "where a.account_name = ?";
 
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
+        try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
 
             ps.setString(1, name);
 
@@ -138,11 +143,12 @@ public class DataAccessObject {
         return null;
     }
 
+
+    //inserting business account
     public static int insertBusinessAccount(BusinessAccount ba) {
         String sql = "insert into business_account(account_id, business_account_type) values (?, ?)";
 
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, ba.getAccountId());
             ps.setString(2, ba.getRole());
@@ -157,11 +163,11 @@ public class DataAccessObject {
         return -1;
     }
 
+    //inserting Customer account
     public static int insertCustomerAccount(CustomerAccount ca) {
         String sql = "insert into customer_account(account_id, customer_account_type) values (?, ?)";
 
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, ca.getAccountId());
             ps.setString(2, ca.getCustomerType());
@@ -176,6 +182,8 @@ public class DataAccessObject {
         return -1;
     }
 
+
+    //Product inserting
     public static int insertProduct(Product product) {
         String sqlSyntax = "insert into product (product_name, product_category, product_price, product_quantity) values (?, ?, ?, ?)";
 
@@ -196,31 +204,7 @@ public class DataAccessObject {
         return -1;
     }
 
-    public static Product getProductById(int productId) {
-        String sql = "select product_id, product_name, product_category, product_price, product_quantity "
-                + "from product where product_id = ?";
-
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, productId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Product p = new Product(
-                            rs.getString("product_name"),
-                            rs.getString("product_category"),
-                            rs.getDouble("product_price"),
-                            rs.getInt("product_quantity")
-                    );
-                    p.setProductId(rs.getInt("product_id"));
-                    return p;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
+    //getting all Product
     public static List<Product> getAllProduct() {
         List<Product> products = new ArrayList<>();
         String sql = "select product_id, product_name, product_category, product_price, product_quantity from product";
@@ -245,6 +229,7 @@ public class DataAccessObject {
         return products;
     }
 
+    //editing product
     public static int editProduct(Product product) {
         String sqlSyntax = "update product set product_name = ?, product_category = ?, product_price = ?, product_quantity = ? where product_id = ?";
         try (PreparedStatement ps = con.prepareStatement(sqlSyntax)) {
@@ -261,19 +246,19 @@ public class DataAccessObject {
         return -1;
     }
 
+
+    //deleting Product cleaning line cart error yung una kasi may natitira sa cart if delete ko yung product so need yung delete from cart
     public static int deleteProduct(int productId) {
         try {
             con.setAutoCommit(false);
 
-            try (PreparedStatement ps = con.prepareStatement(
-                    "delete from cart where product_id = ?")) {
+            try (PreparedStatement ps = con.prepareStatement("delete from cart where product_id = ?")) {
                 ps.setInt(1, productId);
                 ps.executeUpdate();
             }
 
             int deleted;
-            try (PreparedStatement ps = con.prepareStatement(
-                    "delete from product where product_id = ?")) {
+            try (PreparedStatement ps = con.prepareStatement("delete from product where product_id = ?")) {
                 ps.setInt(1, productId);
                 deleted = ps.executeUpdate();
             }
@@ -287,14 +272,16 @@ public class DataAccessObject {
             } catch (SQLException ignored) {
             }
 
-            // 23xxx = constraint violation (may purchase history ang product)
+            //for constrain vioation if di gumana yung rollback
             if (e.getSQLState() != null && e.getSQLState().startsWith("23")) {
                 return -2;
             }
             e.printStackTrace();
             return -1;
 
-        } finally {
+        }
+        //block para mabalik sa autocommit
+        finally {
             try {
                 con.setAutoCommit(true);
             } catch (SQLException ignored) {
@@ -302,6 +289,7 @@ public class DataAccessObject {
         }
     }
 
+    //search product and dito yung like
     public static List<Product> searchProduct(String keyword) {
         List<Product> result = new ArrayList<>();
 
@@ -313,6 +301,7 @@ public class DataAccessObject {
             ps.setString(1, pattern);
             ps.setString(2, pattern);
 
+            //select kaya executeQuery
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Product p = new Product(
@@ -331,6 +320,7 @@ public class DataAccessObject {
         return result;
     }
 
+    //insert custom product
     public static int insertCustomProduct(CustomRequest cr) {
         String sql = "insert into custom_products(" +
                 "custom_product_name, custom_product_category, custom_product_price, " +
@@ -339,9 +329,9 @@ public class DataAccessObject {
                 "account_id, custom_product_status) " +
                 "values(?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-        try (Connection con = DataBaseConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
+            //always pending naman pero to make sure lang ba na  di magbug
             String status = (cr.getStatus() == null) ? "Pending" : cr.getStatus();
 
             ps.setString(1, cr.getProductName());
@@ -364,23 +354,26 @@ public class DataAccessObject {
         return -1;
     }
 
+    //get all custom product
     public static List<CustomRequest> getAllCustomProduct() {
         List<CustomRequest> list = new ArrayList<>();
 
         String sql = "select * from custom_products";
 
         try (PreparedStatement ps = con.prepareStatement(sql);
+             //select kaya executeQuery()
              ResultSet rs = ps.executeQuery()) {
-
             while (rs.next()) {
 
                 Accounts customer = null;
                 int accountId = rs.getInt("account_id");
 
+                //i di nul yung accountId pero nakaset naman  yun na di magiging null to make sure lang din
                 if (!rs.wasNull()) {
                     customer = DataAccessObject.getAccountById(accountId);
                 }
 
+                //yung customer customer id yan baka malito ka
                 CustomRequest cr = new CustomRequest(
                         customer,
                         rs.getString("custom_product_name"),
@@ -402,6 +395,7 @@ public class DataAccessObject {
         return list;
     }
 
+    //deleteCustomProduct
     public static int deleteCustomProduct(int customProductId, int accountId) {
         String sqlSyntax = "delete from custom_products where custom_product_id = ? and account_id = ?";
 
@@ -415,13 +409,13 @@ public class DataAccessObject {
         }
     }
 
+
+    //update Custom Request Status
     public static void updateRequestStatus(CustomRequest request, String status) {
 
         String sql = "update custom_products set custom_product_status = ? where custom_product_id = ?";
 
-        try {
-            Connection con = DataBaseConnection.getConnection();
-            PreparedStatement ps = con.prepareStatement(sql);
+        try {PreparedStatement ps = con.prepareStatement(sql);
 
             ps.setString(1, status);
             ps.setInt(2, request.getProductId());
@@ -433,14 +427,11 @@ public class DataAccessObject {
         }
     }
 
-    // =================================
-    // CART
-    // =================================
 
+    //insert cart
     public static int insertCartItem(Cart cartItem, int accountId) {
         String sql = "insert into cart(product_id, product_cart_quantity, account_id) values(?, ?, ?)";
-        try (Connection c = DataBaseConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+        try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setInt(1, cartItem.getProduct().getProductId());
             ps.setInt(2, cartItem.getQuantity());
@@ -460,10 +451,11 @@ public class DataAccessObject {
         return -1;
     }
 
+
+    //update the cart
     public static boolean updateCartQuantity(Cart cart, int accountId) {
         String sql = "update cart set product_cart_quantity = ? where cart_id = ? and account_id = ?";
-        try (Connection c = DataBaseConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, cart.getQuantity());
             ps.setInt(2, cart.getCartId());
@@ -475,10 +467,10 @@ public class DataAccessObject {
         return false;
     }
 
+    //delete cart item
     public static boolean deleteCartItem(Cart cart, int accountId) {
         String sql = "delete from cart where cart_id = ? and account_id = ?";
-        try (Connection c = DataBaseConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, cart.getCartId());
             ps.setInt(2, accountId);
@@ -489,7 +481,7 @@ public class DataAccessObject {
         return false;
     }
 
-    // BAGO: may accountId na, para cart lang ng naka-login na customer ang makuha
+    //get all cart pero kasama dito yung list ng user para kasi to sa business main
     public static List<Cart> getAllCart(int accountId) {
         List<Cart> list = new ArrayList<>();
         String sql = "select c.cart_id, c.product_cart_quantity, "
@@ -498,8 +490,7 @@ public class DataAccessObject {
                 + "from cart c join product p on c.product_id = p.product_id "
                 + "where c.account_id = ?";
 
-        try (Connection c = DataBaseConnection.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
 
             ps.setInt(1, accountId);
 
@@ -524,10 +515,7 @@ public class DataAccessObject {
         return list;
     }
 
-    // =================================
-    // PURCHASES / CHECKOUT
-    // =================================
-
+    //insert purchase kasama din ang userId para sa customermain
     public static int insertPurchase(int accountId, String customerName, int productId, int quantity, double price) {
 
         String sql = "insert into purchase (customer_id, customer_name, product_id, product_quantity, product_price) "
@@ -552,10 +540,12 @@ public class DataAccessObject {
         return -1;
     }
 
+
+    //pagpasa ng value ng cartItem to purhcase
     public static boolean checkoutCart(List<Cart> cartItems, int accountId, String customerName) {
 
         try {
-            con.setAutoCommit(false);   // lahat o wala
+            con.setAutoCommit(false);
 
             for (Cart item : cartItems) {
                 int id = insertPurchase(
@@ -571,7 +561,7 @@ public class DataAccessObject {
                     return false;
                 }
 
-                // bawasan ang stock
+                //binabawasan dito yung stock  depende ko i pupurchase mo shempre
                 try (PreparedStatement ps = con.prepareStatement(
                         "update product set product_quantity = product_quantity - ? "
                                 + "where product_id = ? and product_quantity >= ?")) {
@@ -580,14 +570,15 @@ public class DataAccessObject {
                     ps.setInt(2, item.getProduct().getProductId());
                     ps.setInt(3, item.getQuantity());
 
-                    if (ps.executeUpdate() == 0) {   // kulang ang stock
+                    //if walang stock yung nasa cart pero di man yun pwedeng walang stock kasi mawawala hehe
+                    if (ps.executeUpdate() == 0) {
                         con.rollback();
                         return false;
                     }
                 }
             }
 
-            // linisin ang cart ng user sa database
+            //delete for cart pag na purchase na
             try (PreparedStatement ps = con.prepareStatement(
                     "delete from cart where account_id = ?")) {
                 ps.setInt(1, accountId);
@@ -613,8 +604,11 @@ public class DataAccessObject {
         }
     }
 
+
+    //map para ipasa sa method para madali ko iaccess sa get purchase kasi di ko masolve na direct yung kukunin ang name HAHAHA
     private static Purchase mapPurchase(ResultSet rs) throws SQLException {
 
+        // para sa customer account
         CustomerAccount customer = new CustomerAccount(
                 rs.getString("customer_name"),
                 rs.getString("account_email_address"),
@@ -624,6 +618,7 @@ public class DataAccessObject {
         );
         customer.setAccountId(rs.getInt("customer_id"));
 
+        //sa product
         Product product = new Product(
                 rs.getString("product_name"),
                 rs.getString("product_category"),
@@ -632,6 +627,8 @@ public class DataAccessObject {
         );
         product.setProductId(rs.getInt("product_id"));
 
+
+        //sa purchase
         return new Purchase(
                 customer,
                 product,
@@ -642,6 +639,7 @@ public class DataAccessObject {
     }
 
 
+    //get all purchase
     public static List<Purchase> getAllPurchase() {
 
         List<Purchase> result = new ArrayList<>();
@@ -672,6 +670,8 @@ public class DataAccessObject {
         return result;
     }
 
+
+    //get all purchase per account to
     public static List<Purchase> getPurchasesByAccount(int accountId) {
 
         List<Purchase> result = new ArrayList<>();

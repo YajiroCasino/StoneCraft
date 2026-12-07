@@ -2,7 +2,6 @@ package Design;
 
 import DataBaseManagementConnection.DataAccessObject;
 import Main.*;
-
 import javax.swing.*;
 import java.awt.*;
 import java.util.ArrayList;
@@ -86,13 +85,14 @@ public class CustomerMain extends MainDesign {
 
         setTitle("StoneCraft - Customer Main");
 
+        //arraylist for object value
         products = new ArrayList<>();
         cartItems = new ArrayList<>();
         customRequests = new ArrayList<>();
 
         loadProducts();
-        createHeader();        // dapat una ang header (gumagawa ng accountPanel)
-        addCartButton();       // pagkatapos ng header
+        createHeader();
+        addCartButton();
         createSidebar();
 
         createProductContent();
@@ -106,6 +106,7 @@ public class CustomerMain extends MainDesign {
         pagesPanel = new JPanel(cardLayout);
         pagesPanel.setBackground(backgroundColor);
 
+        //pages and set
         pagesPanel.add(productsPage, "Products");
         pagesPanel.add(profilePage, "Profile");
         pagesPanel.add(requestPage, "CustomRequest");
@@ -114,27 +115,29 @@ public class CustomerMain extends MainDesign {
 
         loadCart();
 
-        dashboardPanel = new JPanel(new BorderLayout());
-        dashboardPanel.setBackground(backgroundColor);
-
+        //body panel
         JPanel bodyPanel = new JPanel(new BorderLayout());
         bodyPanel.setBackground(backgroundColor);
+        bodyPanel.add(sidebarPanel, BorderLayout.WEST); //yung sa sidebar panel
+        bodyPanel.add(pagesPanel, BorderLayout.CENTER); //yung sa content pagnel
 
-        bodyPanel.add(sidebarPanel, BorderLayout.WEST);
-        bodyPanel.add(pagesPanel, BorderLayout.CENTER);
-
-        dashboardPanel.add(headerPanel, BorderLayout.NORTH);
-        dashboardPanel.add(bodyPanel, BorderLayout.CENTER);
+        //dashboard para show agad
+        JPanel dashboardPanel = new JPanel(new BorderLayout());
+        dashboardPanel.setBackground(backgroundColor);
+        dashboardPanel.add(headerPanel, BorderLayout.NORTH); //header
+        dashboardPanel.add(bodyPanel, BorderLayout.CENTER); //body
 
         setContentPane(dashboardPanel);
 
+        //product
         showPage("Products");
 
         setVisible(true);
     }
 
-
+    //for sidebar
     public void createSidebar() {
+
 
         sidebarPanel = new JPanel();
         sidebarPanel.setLayout(new BoxLayout(
@@ -148,35 +151,31 @@ public class CustomerMain extends MainDesign {
                 BorderFactory.createEmptyBorder(25, 12, 20, 12)
         );
 
+        //yung menu button
         addSidebarTitle("MENU");
-
         addMenuButton("Dashboard", "All Products");
-
         addSidebarTitle("CATEGORIES");
-
         addMenuButton("Home Decor", "Home Decor");
         addMenuButton("Garden", "Garden");
         addMenuButton("Kitchen", "Kitchen");
         addMenuButton("Sculptures", "Sculptures");
-
         addSidebarTitle("CUSTOMER SERVICES");
 
+        //button functionality
         addActionMenuButton(
                 "Request Custom Sculpture",
                 e -> openCustomRequestForm()
         );
-
         addActionMenuButton(
                 "My Custom Requests",
                 e -> openCustomRequestsFrame()
         );
 
-        // Ang "My Purchases" ay nasa header, katabi ng Cart (tingnan ang addCartButton)
-
         sidebarPanel.add(Box.createVerticalGlue());
 
         addSidebarTitle("ACCOUNT");
 
+        //profile Button
         profileButton = new JButton("Profile");
         styleSidebarButton(profileButton);
         profileButton.addActionListener(e -> showProfile());
@@ -192,53 +191,38 @@ public class CustomerMain extends MainDesign {
         sidebarPanel.add(logoutButton);
     }
 
-    public void addMenuButton(String buttonText, String category) {
+    //add Menu Button
+    //yung pageName dito ay pangalan ng category (All Products, Home Decor, Garden, etc.)
+    public void addMenuButton(String buttonText, String pageName) {
 
         JButton menuButton = new JButton(buttonText);
-
         menuButton.setFont(mainFont);
         menuButton.setForeground(Color.WHITE);
         menuButton.setBackground(darkColor);
         menuButton.setHorizontalAlignment(SwingConstants.LEFT);
-
         menuButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         menuButton.setPreferredSize(new Dimension(190, 42));
-
         menuButton.setBorder(
                 BorderFactory.createEmptyBorder(8, 12, 8, 5)
         );
-
         menuButton.setFocusPainted(false);
         menuButton.setOpaque(true);
         menuButton.setBorderPainted(false);
         menuButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         menuButton.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        menuButton.addActionListener(e -> {
-
-            selectedCategory = category;
-            currentMenu = buttonText;
-
-            updateProductSearchBar();
-            showPage("Products");
-
-            displayProducts(
-                    selectedCategory,
-                    searchField.getText()
-            );
-
-            updateSidebarSelection();
-        });
+        //menuButton function
+        //FIX: showCategory na ang tinatawag kasi category ito, hindi page
+        menuButton.addActionListener(e -> showCategory(buttonText, pageName));
 
         menuButtons.put(buttonText, menuButton);
 
         sidebarPanel.add(menuButton);
     }
 
-    private void addActionMenuButton(
-            String buttonText,
-            java.awt.event.ActionListener action
-    ) {
+
+    //same sa menu button kaso di kasi sya nag kukuha ng action listener kaya ginawa ko to
+    private void addActionMenuButton(String buttonText, java.awt.event.ActionListener action) {
 
         JButton menuButton = new JButton(buttonText);
 
@@ -267,9 +251,10 @@ public class CustomerMain extends MainDesign {
         sidebarPanel.add(menuButton);
     }
 
-
+    //for sidebar yun selection to functionality tapos yung design how it change ba
     public void updateSidebarSelection() {
 
+        //selection and color change
         for (Map.Entry<String, JButton> entry : menuButtons.entrySet()) {
 
             boolean selected =
@@ -285,6 +270,7 @@ public class CustomerMain extends MainDesign {
             menuButton.setForeground(Color.WHITE);
         }
 
+        //for action menu button kasi iba  naman yun
         for (Map.Entry<String, JButton> entry : actionMenuButtons.entrySet()) {
 
             boolean selected = false;
@@ -309,6 +295,7 @@ public class CustomerMain extends MainDesign {
             menuButton.setForeground(Color.WHITE);
         }
 
+        //profile if sinelect
         if (profileButton != null) {
 
             profileButton.setBackground(
@@ -319,7 +306,17 @@ public class CustomerMain extends MainDesign {
             profileButton.setForeground(Color.WHITE);
         }
     }
+    //show categories for product to na nagshoshow lang ng every categories
+    private void showCategory(String menuName, String category) {
 
+        currentMenu = menuName;
+        selectedCategory = category;
+
+        updateProductSearchBar();
+        showPage("Products");
+    }
+
+    //show page para sa page selection ginagamit para mag show ng page
     private void showPage(String pageName) {
 
         currentPage = pageName;
@@ -349,37 +346,36 @@ public class CustomerMain extends MainDesign {
         updateSidebarSelection();
     }
 
+
+    //para sa product content
     private void createProductContent() {
 
+        //product page
         productsPage = new JPanel(new BorderLayout(15, 15));
         productsPage.setBackground(backgroundColor);
+        productsPage.setBorder(BorderFactory.createEmptyBorder(25, 25, 20, 25));
 
-        productsPage.setBorder(
-                BorderFactory.createEmptyBorder(25, 25, 20, 25)
-        );
-
+        //panel para sa title page
         JPanel titlePanel = new JPanel();
-        titlePanel.setLayout(new BoxLayout(
-                titlePanel, BoxLayout.Y_AXIS
-        ));
-
+        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
         titlePanel.setBackground(backgroundColor);
 
+        //title
         JLabel pageTitle = new JLabel("Discover Products");
         pageTitle.setFont(titleFont);
         pageTitle.setForeground(mainTextColor);
 
-        JLabel pageDescription = new JLabel(
-                "Find beautifully crafted stone products."
-        );
-
+        //para sa  description
+        JLabel pageDescription = new JLabel("Find beautifully crafted stone products.");
         pageDescription.setFont(mainFont);
         pageDescription.setForeground(labelColor);
 
+        //add
         titlePanel.add(pageTitle);
         titlePanel.add(Box.createVerticalStrut(5));
         titlePanel.add(pageDescription);
 
+        //value para sa categories
         String[] categories = {
                 "All Products",
                 "Home Decor",
@@ -388,6 +384,7 @@ public class CustomerMain extends MainDesign {
                 "Sculptures"
         };
 
+        //category
         for (String category : categories) {
 
             JTextField categoryField = new JTextField();
@@ -415,10 +412,12 @@ public class CustomerMain extends MainDesign {
             categorySearchFields.put(category, categoryField);
         }
 
+        //search field
         searchHolder = new JPanel(new BorderLayout(8, 0));
         searchHolder.setBackground(backgroundColor);
         searchHolder.setPreferredSize(new Dimension(0, 40));
 
+        //sa filter to
         JPanel filterPanel = new JPanel(new BorderLayout());
         filterPanel.setBackground(backgroundColor);
 
@@ -451,6 +450,7 @@ public class CustomerMain extends MainDesign {
 
         productGrid.setBackground(backgroundColor);
 
+        //para kayang mascroll
         JScrollPane scrollPane = new JScrollPane(productGrid);
         scrollPane.setBorder(null);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
@@ -461,10 +461,8 @@ public class CustomerMain extends MainDesign {
 
         JPanel topSection = new JPanel(new BorderLayout(0, 12));
         topSection.setBackground(backgroundColor);
-
         topSection.add(titlePanel, BorderLayout.NORTH);
         topSection.add(searchHolder, BorderLayout.CENTER);
-
         topContent.add(topSection, BorderLayout.NORTH);
         topContent.add(filterPanel, BorderLayout.SOUTH);
 
@@ -476,8 +474,10 @@ public class CustomerMain extends MainDesign {
         displayProducts("All Products", "");
     }
 
+    //para sa updateProduct para sa search field
     private void updateProductSearchBar() {
 
+        //validation
         if (searchHolder == null) {
             return;
         }
@@ -493,11 +493,14 @@ public class CustomerMain extends MainDesign {
 
         searchHolder.removeAll();
 
+        //search button
         JButton searchButton = new JButton("Search");
         styleButton(searchButton, copperColor, Color.WHITE);
 
+        //search functionality
         searchButton.addActionListener(e -> searchProducts());
 
+        //panel for search bar
         JPanel searchPanel = new JPanel(new BorderLayout(8, 0));
         searchPanel.setBackground(backgroundColor);
         searchPanel.setPreferredSize(new Dimension(450, 40));
@@ -516,29 +519,34 @@ public class CustomerMain extends MainDesign {
         searchHolder.repaint();
     }
 
-
+    //para sa product display
     private void displayProducts(String category, String keyword) {
 
         productGrid.removeAll();
-
+        //array to para sa product for filteratation ko sa search madalas
         ArrayList<Product> filteredProducts = new ArrayList<>();
 
+        //for loop
         for (Product product : products) {
 
+            //search for category
             boolean categoryMatch =
                     category.equals("All Products")
                             || product.getProductCategory().equals(category);
 
+            //search for name
             boolean searchMatch =
                     product.getProductName().toLowerCase().contains(
                             keyword.toLowerCase().trim()
                     );
 
+            //both
             if (categoryMatch && searchMatch) {
                 filteredProducts.add(product);
             }
         }
 
+        //sort  combo to yung may high to low na category na JComboBox
         if (sortComboBox != null) {
 
             String selectedSort =
@@ -563,6 +571,7 @@ public class CustomerMain extends MainDesign {
             }
         }
 
+        //if empty yung search
         if (filteredProducts.isEmpty()) {
 
             JLabel noProducts = new JLabel("No products found.");
@@ -582,7 +591,7 @@ public class CustomerMain extends MainDesign {
         productGrid.repaint();
     }
 
-
+    //para sa design ng product which nag shoshow sya ng product na naka card
     private JPanel createProductCard(Product product) {
 
         JPanel card = new JPanel(new BorderLayout(0, 8));
@@ -595,10 +604,12 @@ public class CustomerMain extends MainDesign {
                 )
         );
 
+        //for image panel sya which dito sana namin lalagay yung pictures
         JPanel imagePanel = new JPanel(new BorderLayout());
         imagePanel.setPreferredSize(new Dimension(200, 150));
         imagePanel.setBackground(fieldColor);
 
+        //for photo text
         JLabel imageLabel = new JLabel("PRODUCT PHOTO");
         imageLabel.setFont(new Font("Arial", Font.BOLD, 12));
         imageLabel.setForeground(labelColor);
@@ -613,18 +624,20 @@ public class CustomerMain extends MainDesign {
 
         informationPanel.setBackground(Color.WHITE);
 
+        //yung product name
         JLabel productName = new JLabel(product.getProductName());
         productName.setFont(new Font("Arial", Font.BOLD, 15));
         productName.setForeground(mainTextColor);
 
+        //product category
         JLabel productCategory = new JLabel(product.getProductCategory());
         productCategory.setFont(mainFont);
         productCategory.setForeground(labelColor);
 
+        //product price
         JLabel productPrice = new JLabel(
                 "₱" + String.format("%.2f", product.getProductPrice())
         );
-
         productPrice.setFont(new Font("Arial", Font.BOLD, 16));
         productPrice.setForeground(copperColor);
 
@@ -637,9 +650,11 @@ public class CustomerMain extends MainDesign {
         JButton addButton = new JButton("Add to Cart");
         styleButton(addButton, copperColor, Color.WHITE);
 
+        //functionality sa add Button direct sya sa add to cart
         addButton.setAlignmentX(Component.LEFT_ALIGNMENT);
         addButton.addActionListener(e -> addToCart(product));
 
+        //panel for button
         JPanel buttonPanel = new JPanel(new BorderLayout());
         buttonPanel.setBackground(Color.WHITE);
         buttonPanel.add(addButton, BorderLayout.CENTER);
@@ -651,24 +666,22 @@ public class CustomerMain extends MainDesign {
         return card;
     }
 
-
+    //para sa search product
     private void searchProducts() {
-
-        displayProducts(
-                selectedCategory,
-                searchField.getText()
-        );
+        displayProducts(selectedCategory, searchField.getText());
     }
 
-
+    //add to cart
     private void addToCart(Product product) {
 
+        //validation for product if 0 na quantity nya pero never naman to mangyayari
         if (product.getProductQuantity() <= 0) {
             JOptionPane.showMessageDialog(this, "Out of stock!");
             return;
         }
 
         boolean alreadyAdded = false;
+
 
         for (Cart cartItem : cartItems) {
 
@@ -809,8 +822,8 @@ public class CustomerMain extends MainDesign {
                 JOptionPane.showMessageDialog(cartFrame, "Checkout Successful.",
                         "StoneCraft", JOptionPane.INFORMATION_MESSAGE);
 
-                cartFrame.dispose();          // isara ang cart window
-                showPage("MyPurchases");      // ipakita agad ang purchases
+                cartFrame.dispose();
+                showPage("MyPurchases");
             } else {
                 JOptionPane.showMessageDialog(cartFrame,
                         "Checkout failed. Maybe insufficient stock.",
@@ -915,7 +928,6 @@ public class CustomerMain extends MainDesign {
         removeButton.setBackground(Color.WHITE);
         removeButton.setBorderPainted(false);
         removeButton.setFocusPainted(false);
-
         JLabel quantityLabel = new JLabel(
                 String.valueOf(item.getQuantity())
         );

@@ -21,8 +21,6 @@ public class MainDesign extends JFrame {
     public final Font mainFont = new Font("Arial", Font.PLAIN, 13);
     public final Font boldFont = new Font("Arial", Font.BOLD, 13);
     public final Font titleFont = new Font("Arial", Font.BOLD, 25);
-
-    protected JPanel dashboardPanel;
     protected JPanel headerPanel;
     protected JPanel sidebarPanel;
     protected JPanel pagesPanel;
@@ -36,6 +34,8 @@ public class MainDesign extends JFrame {
         setMinimumSize(new Dimension(900, 600));
         setLocationRelativeTo(null);
         setExtendedState(JFrame.MAXIMIZED_BOTH);
+
+
     }
 
 
@@ -269,5 +269,6 @@ public class MainDesign extends JFrame {
 
         return panel;
     }
+
 
 }

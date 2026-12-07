@@ -325,10 +325,6 @@ public class Main {
         bm.profilePhone = currentAccount.getContactNumber();
         bm.profileEmail = currentAccount.getEmailAddress();
 
-        bm.profileButton.addActionListener(e -> {
-            bm.showProfile();
-        });
-
         bm.saveButton.addActionListener(e -> {
 
             String name = bm.editNameField.getText().trim();
@@ -371,10 +367,12 @@ public class Main {
         });
     }
 
+    //keyword sa Search Bar
     public static List<Product> searchProduct(String keyword){
         return DataAccessObject.searchProduct(keyword);
     }
 
+    //computation ng Overview
     public static OverViewStats computeStats(){
         int stock = 0;
         int pending = 0;
@@ -402,10 +400,6 @@ public class Main {
         products.addAll(DataAccessObject.getAllProduct());
     }
 
-    public static void loadCustomRequest(){
-        customRequests.clear();
-        customRequests.addAll(DataAccessObject.getAllCustomProduct());
-    }
 
     //subtotal sa customer
     public static void updateSubtotal() {
@@ -425,5 +419,25 @@ public class Main {
         );
     }
 
+    public static void loadCustomRequests() {
+
+        customRequests.clear();
+        List<CustomRequest> fromDatabase = DataAccessObject.getAllCustomProduct();
+        if (fromDatabase != null) {
+            customRequests.addAll(fromDatabase);
+        }
+    }
+
+    //Custom name and account validation sa custom request
+    public static String customerDisplayName(CustomRequest request) {
+
+        if (request.getCustomer() != null && request.getCustomer().getName() != null) {
+            return request.getCustomer().getName();
+        }
+
+        return "Unknown";
+    }
+
     //input  validation and retriction lalo na sa pag aadd ng product and order
+    //507 yung line sa Business Main
 }
