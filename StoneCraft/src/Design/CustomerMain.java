@@ -1262,10 +1262,6 @@ public class CustomerMain extends MainDesign {
         requestPage.add(contentPanel, BorderLayout.CENTER);
     }
 
-    // =================================
-    // REQUEST GUIDE LABEL
-    // =================================
-
     private JLabel createRequestGuide(
             String number,
             String description
@@ -1282,10 +1278,6 @@ public class CustomerMain extends MainDesign {
 
         return label;
     }
-
-    // =================================
-    // REQUEST FORM FIELD HELPER
-    // =================================
 
     private void addRequestFormField(
             JPanel panel,
@@ -1338,10 +1330,6 @@ public class CustomerMain extends MainDesign {
         panel.add(fieldPanel, gbc);
     }
 
-    // =================================
-    // OPEN CUSTOM REQUEST PAGE
-    // =================================
-
     public void openCustomRequestForm() {
 
         if (sculptureNameField != null) {
@@ -1355,11 +1343,6 @@ public class CustomerMain extends MainDesign {
 
         showPage("CustomRequest");
     }
-
-
-    // =================================
-    // MY CUSTOM REQUESTS PAGE
-    // =================================
 
     private void createMyCustomRequestsPage() {
 
@@ -1454,18 +1437,12 @@ public class CustomerMain extends MainDesign {
         myRequestsPage.add(contentCard, BorderLayout.CENTER);
     }
 
-    // =================================
-    // OPEN MY CUSTOM REQUESTS PAGE
-    // =================================
 
     private void openCustomRequestsFrame() {
 
         showPage("MyCustomRequests");
     }
 
-    // =================================
-    // REFRESH CUSTOM REQUESTS
-    // =================================
 
     private void refreshCustomRequests() {
 
@@ -1541,10 +1518,6 @@ public class CustomerMain extends MainDesign {
         requestListPanel.revalidate();
         requestListPanel.repaint();
     }
-
-    // =================================
-    // CUSTOM REQUEST CARD
-    // =================================
 
     private JPanel createCustomRequestCard(
             CustomRequest customRequest
@@ -1691,9 +1664,6 @@ public class CustomerMain extends MainDesign {
         return card;
     }
 
-    // =================================
-    // REQUEST STATUS COLOR
-    // =================================
 
     private Color getStatusColor(String status) {
 
@@ -1719,10 +1689,6 @@ public class CustomerMain extends MainDesign {
 
         return labelColor;
     }
-
-    // =================================
-    // EDIT CUSTOM REQUEST
-    // =================================
 
     private void editCustomRequest(CustomRequest request) {
 
@@ -1929,10 +1895,6 @@ public class CustomerMain extends MainDesign {
         panel.add(component);
     }
 
-    // =================================
-    // CANCEL CUSTOM REQUEST
-    // =================================
-
     private void cancelCustomRequest(CustomRequest request) {
 
         String status = request.getStatus();
@@ -2017,9 +1979,6 @@ public class CustomerMain extends MainDesign {
         }
     }
 
-    // =================================
-    // CUSTOM REQUEST DETAILS
-    // =================================
 
     private void showCustomRequestDetails(
             CustomRequest customRequest
@@ -2049,10 +2008,6 @@ public class CustomerMain extends MainDesign {
                 JOptionPane.INFORMATION_MESSAGE
         );
     }
-
-    // =================================
-    // CUSTOMER PROFILE PAGE
-    // =================================
 
     private void createProfilePage() {
 
@@ -2102,8 +2057,6 @@ public class CustomerMain extends MainDesign {
                 profileEmail = account.getEmailAddress();
             }
 
-            // TODO: kung may getAddress() ang Accounts, ilagay dito:
-            // profileAddress = account.getAddress();
         }
 
         profileDetailsPanel.removeAll();
@@ -2352,10 +2305,6 @@ public class CustomerMain extends MainDesign {
         return row;
     }
 
-    // =================================
-    // HEADER BUTTONS: MY PURCHASES + CART
-    // =================================
-
     private void addCartButton() {
 
         purchasesButton = new JButton("My Purchases");
@@ -2384,10 +2333,6 @@ public class CustomerMain extends MainDesign {
 
         updateCartButton();
     }
-
-    // =================================
-    // EDIT PROFILE
-    // =================================
 
     private void editProfile() {
 
@@ -2531,10 +2476,6 @@ public class CustomerMain extends MainDesign {
         dialog.setVisible(true);
     }
 
-    // =================================
-    // PROFILE NAVIGATION
-    // =================================
-
     public void showProfile() {
         showPage("Profile");
     }
@@ -2556,10 +2497,6 @@ public class CustomerMain extends MainDesign {
             Main.loginProcess();
         }
     }
-
-    // =================================
-    // MY PURCHASES PAGE
-    // =================================
 
     private void createMyPurchasePage() {
 
@@ -2707,8 +2644,6 @@ public class CustomerMain extends MainDesign {
         name.setFont(new Font("Arial", Font.BOLD, 16));
         name.setForeground(mainTextColor);
 
-        // Ginagamit ang quantity at price mula sa Purchase mismo (ang aktwal na binili),
-        // hindi ang kasalukuyang stock/presyo ng Product.
         float lineTotal = purchase.getPrice() * purchase.getQuantity();
 
         JLabel qtyPrice = new JLabel(
