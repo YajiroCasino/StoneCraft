@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static Main.Main.products;
+import static Main.Main.customRequests;
 
 public class BusinessMain extends MainDesign {
 
@@ -38,8 +39,6 @@ public class BusinessMain extends MainDesign {
 
     public JTextField nameField, priceField, stockField, dateField;
     public JComboBox<String> categoryBox;
-
-    public ArrayList<CustomRequest> customRequests;
 
     private JPanel overviewPage, productsPage, requestsPage, ordersPage, profilePage;
 
